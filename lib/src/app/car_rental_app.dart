@@ -12,6 +12,7 @@ class CarRentalApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'Car Rental',
       theme: buildAppTheme(),
+      darkTheme: buildAppDarkTheme(),
       routerConfig: router,
     );
   }
