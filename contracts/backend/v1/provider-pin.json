@@ -1,0 +1,9 @@
+{
+  "provider": "car-rental-api",
+  "providerCommit": "6466dce9a8f7e69030b23aea8f919313656ac1a5",
+  "pinnedOn": "2026-11-21",
+  "files": [
+    { "path": "openapi.json", "source": "openapi/openapi.json", "sha256": "649a137559c3afaf68cf91298f5aa4841f804cc38d534950e32d5617a5d91a3c" },
+    { "path": "endpoint-inventory.txt", "source": "openapi/endpoint-inventory.txt", "sha256": "e1953967ad9f6e60095b3981fdfd45f54da94c3a6bd98d6758ddcc6e43aa22ed" }
+  ]
+}
