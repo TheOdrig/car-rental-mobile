@@ -1,20 +1,13 @@
-
-import 'package:flutter/material.dart';
+import 'package:car_rental_mobile/src/app/car_rental_app.dart';
+import 'package:car_rental_mobile/src/app/router.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:car_rental_mobile/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
+  testWidgets('app shows the placeholder home screen', (tester) async {
+    await tester.pumpWidget(CarRentalApp(router: buildRouter()));
+    await tester.pumpAndSettle();
 
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Car Rental'), findsOneWidget);
+    expect(find.text('Browse cars soon.'), findsOneWidget);
   });
 }
