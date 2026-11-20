@@ -1,0 +1,10 @@
+#!/bin/sh
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+if command -v pwsh >/dev/null 2>&1; then ps=pwsh; else ps=powershell; fi
+"$ps" -NoProfile -ExecutionPolicy Bypass -File tool/check.ps1
+rc=$?
+if [ $rc -ne 0 ]; then
+  echo "pre-push: push blocked by a failing check above. Fix it, or bypass with: git push --no-verify" >&2
+fi
+exit $rc
