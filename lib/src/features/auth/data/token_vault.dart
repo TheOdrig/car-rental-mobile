@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:car_rental_mobile/src/network/session_tokens.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenVault implements TokenStore {
@@ -10,10 +11,27 @@ class TokenVault implements TokenStore {
   static const storageKey = 'car_rental.session.v1';
 
   final FlutterSecureStorage _storage;
+  int _epoch = 0;
+  Future<void> _tail = Future<void>.value();
+
+  @override
+  int get epoch => _epoch;
+
+  Future<T> _serial<T>(Future<T> Function() action) {
+    final result = _tail.then((_) => action());
+    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
 
   @override
   Future<SessionTokens?> read() async {
-    final raw = await _storage.read(key: storageKey);
+    final String? raw;
+    try {
+      raw = await _storage.read(key: storageKey);
+    } on PlatformException {
+      await _storage.delete(key: storageKey);
+      return null;
+    }
     if (raw == null) return null;
     try {
       final decoded = jsonDecode(raw);
@@ -37,6 +55,26 @@ class TokenVault implements TokenStore {
 
   @override
   Future<void> write(SessionTokens tokens) {
+    _epoch++;
+    return _serial(() => _persist(tokens));
+  }
+
+  @override
+  Future<bool> rotate(SessionTokens tokens, {required int expectedEpoch}) {
+    return _serial(() async {
+      if (_epoch != expectedEpoch) return false;
+      await _persist(tokens);
+      return true;
+    });
+  }
+
+  @override
+  Future<void> clear() {
+    _epoch++;
+    return _serial(() => _storage.delete(key: storageKey));
+  }
+
+  Future<void> _persist(SessionTokens tokens) {
     return _storage.write(
       key: storageKey,
       value: jsonEncode({
@@ -46,7 +84,4 @@ class TokenVault implements TokenStore {
       }),
     );
   }
-
-  @override
-  Future<void> clear() => _storage.delete(key: storageKey);
 }

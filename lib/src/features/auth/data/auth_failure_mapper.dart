@@ -1,11 +1,16 @@
 import 'dart:convert';
 
 import 'package:car_rental_mobile/src/features/auth/domain/auth_failure.dart';
+import 'package:car_rental_mobile/src/network/session_tokens.dart';
 import 'package:dio/dio.dart';
 
 AuthFailure mapDioException(DioException exception) {
   final inner = exception.error;
   if (inner is AuthFailure) return inner;
+  if (inner is RefreshRejectedException ||
+      inner is SessionSupersededException) {
+    return const InvalidCredentialsFailure();
+  }
   return switch (exception.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||

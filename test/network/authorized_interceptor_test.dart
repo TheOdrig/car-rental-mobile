@@ -303,5 +303,132 @@ void main() {
       expect(h.refresher.used, isEmpty);
       expect(h.signedOutCount, 0);
     });
+    test(
+      'M1 logout during an in-flight refresh leaves the store empty',
+      () async {
+        final gate = Completer<SessionTokens>();
+        final h = _Harness(
+          store: MemoryTokenStore(tokensOf('a1', 'r1')),
+          refresher: _Refresher((_) => gate.future),
+          handler: (o) => _okWhenBearer(o, 'a2'),
+        );
+
+        final call = h.dio
+            .get<dynamic>('/api/v1/users/me/profile')
+            .then<Object?>((_) => null, onError: (Object e) => e);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await h.store.clear();
+        gate.complete(tokensOf('a2', 'r2'));
+        final result = await call;
+
+        expect(result, isA<DioException>());
+        expect(h.store.tokens, isNull);
+        expect(h.adapter.requests, hasLength(1));
+      },
+    );
+
+    test('M1 login during an in-flight refresh keeps the new login', () async {
+      final gate = Completer<SessionTokens>();
+      final h = _Harness(
+        store: MemoryTokenStore(tokensOf('a1', 'r1')),
+        refresher: _Refresher((_) => gate.future),
+        handler: (o) => _okWhenBearer(o, 'a2'),
+      );
+
+      final call = h.dio
+          .get<dynamic>('/api/v1/users/me/profile')
+          .then<Object?>((_) => null, onError: (Object e) => e);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await h.store.write(tokensOf('login-a', 'login-r'));
+      gate.complete(tokensOf('a2', 'r2'));
+      final result = await call;
+
+      expect(result, isA<DioException>());
+      expect(h.store.tokens?.refreshToken, 'login-r');
+      expect(h.adapter.requests, hasLength(1));
+      expect(h.signedOutCount, 0);
+    });
+
+    test(
+      'M1 a rejected refresh of a superseded session does not clear',
+      () async {
+        final gate = Completer<SessionTokens>();
+        final h = _Harness(
+          store: MemoryTokenStore(tokensOf('a1', 'r1')),
+          refresher: _Refresher((_) => gate.future),
+          handler: (_) async => problemBody(401, 'AUTHENTICATION_FAILED'),
+        );
+
+        final call = h.dio
+            .get<dynamic>('/api/v1/users/me/profile')
+            .then<Object?>((_) => null, onError: (Object e) => e);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await h.store.write(tokensOf('login-a', 'login-r'));
+        gate.completeError(const RefreshRejectedException());
+        await call;
+        await Future<void>.delayed(Duration.zero);
+
+        expect(h.store.tokens?.refreshToken, 'login-r');
+        expect(h.signedOutCount, 0);
+      },
+    );
+
+    test(
+      'M2 a non-rejection refresh failure surfaces as the failure',
+      () async {
+        final h = _Harness(
+          store: MemoryTokenStore(tokensOf('a1', 'r1')),
+          refresher: _Refresher(
+            (_) async => throw const FormatException('boom'),
+          ),
+          handler: (_) async => problemBody(401, 'AUTHENTICATION_FAILED'),
+        );
+
+        Object? caught;
+        try {
+          await h.dio.get<dynamic>('/api/v1/users/me/profile');
+        } on DioException catch (e) {
+          caught = e.error;
+        }
+
+        expect(caught, isA<FormatException>());
+        expect(h.store.tokens?.refreshToken, 'r1');
+      },
+    );
+
+    test('m4 never attaches the bearer to a foreign origin', () async {
+      final h = _Harness(
+        store: MemoryTokenStore(tokensOf('a1', 'r1')),
+        refresher: _Refresher((_) async => throw StateError('unused')),
+        handler: (_) async => jsonBody(200, {}),
+      );
+
+      await h.dio.get<dynamic>('http://evil.test/api/v1/users/me/profile');
+      await h.dio.get<dynamic>('http://api.test:9999/x');
+      await h.dio.get<dynamic>('https://api.test/x');
+      await h.dio.get<dynamic>('/api/v1/users/me/profile');
+
+      expect(h.adapter.requests.map((r) => r.headers['Authorization']), [
+        null,
+        null,
+        null,
+        'Bearer a1',
+      ]);
+    });
+
+    test('m4 a foreign 401 never triggers a refresh', () async {
+      final h = _Harness(
+        store: MemoryTokenStore(tokensOf('a1', 'r1')),
+        refresher: _Refresher((_) async => throw StateError('unused')),
+        handler: (_) async => problemBody(401, 'AUTHENTICATION_FAILED'),
+      );
+
+      await expectLater(
+        h.dio.get<dynamic>('http://evil.test/x'),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(h.refresher.used, isEmpty);
+    });
   });
 }

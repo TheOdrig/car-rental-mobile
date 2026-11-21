@@ -90,19 +90,34 @@ class MemoryTokenStore implements TokenStore {
 
   SessionTokens? tokens;
   final List<String> log;
+  int _epoch = 0;
+
+  @override
+  int get epoch => _epoch;
 
   @override
   Future<SessionTokens?> read() async => tokens;
 
   @override
   Future<void> write(SessionTokens value) async {
+    _epoch++;
     await Future<void>.delayed(Duration.zero);
     log.add('write:${value.accessToken}:${value.refreshToken}');
     tokens = value;
   }
 
   @override
+  Future<bool> rotate(SessionTokens value, {required int expectedEpoch}) async {
+    if (_epoch != expectedEpoch) return false;
+    await Future<void>.delayed(Duration.zero);
+    log.add('write:${value.accessToken}:${value.refreshToken}');
+    tokens = value;
+    return true;
+  }
+
+  @override
   Future<void> clear() async {
+    _epoch++;
     log.add('clear');
     tokens = null;
   }

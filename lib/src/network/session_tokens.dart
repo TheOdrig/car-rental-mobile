@@ -17,9 +17,13 @@ final class SessionTokens {
 }
 
 abstract interface class TokenStore {
+  int get epoch;
+
   Future<SessionTokens?> read();
 
   Future<void> write(SessionTokens tokens);
+
+  Future<bool> rotate(SessionTokens tokens, {required int expectedEpoch});
 
   Future<void> clear();
 }
@@ -33,6 +37,13 @@ final class RefreshRejectedException implements Exception {
 
   @override
   String toString() => 'RefreshRejectedException';
+}
+
+final class SessionSupersededException implements Exception {
+  const SessionSupersededException();
+
+  @override
+  String toString() => 'SessionSupersededException';
 }
 
 final class SignedOutSignal {

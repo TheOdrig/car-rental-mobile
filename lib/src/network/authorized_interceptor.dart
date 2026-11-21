@@ -9,6 +9,10 @@ bool isAuthPath(RequestOptions options) {
   return options.uri.path.contains(authPathPrefix);
 }
 
+bool _sameOrigin(Uri a, Uri b) {
+  return a.scheme == b.scheme && a.host == b.host && a.port == b.port;
+}
+
 class AuthorizedInterceptor extends Interceptor {
   AuthorizedInterceptor({
     required this.dio,
@@ -34,7 +38,8 @@ class AuthorizedInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (isAuthPath(options)) {
+    if (isAuthPath(options) ||
+        !_sameOrigin(options.uri, Uri.parse(dio.options.baseUrl))) {
       handler.next(options);
       return;
     }
@@ -78,8 +83,21 @@ class AuthorizedInterceptor extends Interceptor {
       await _refreshSingleFlight(
         staleAccess: options.extra[_sentTokenKey] as String,
       );
-    } on Object {
+    } on RefreshRejectedException {
       handler.next(err);
+      return;
+    } on SessionSupersededException {
+      handler.next(err);
+      return;
+    } on Object catch (error) {
+      handler.next(
+        DioException(
+          requestOptions: options,
+          response: err.response,
+          type: DioExceptionType.unknown,
+          error: error,
+        ),
+      );
       return;
     }
     options.extra[_retriedKey] = true;
@@ -96,6 +114,7 @@ class AuthorizedInterceptor extends Interceptor {
   }
 
   Future<SessionTokens> _refresh(String staleAccess) async {
+    final epoch = store.epoch;
     final current = await store.read();
     if (current == null) throw const RefreshRejectedException();
     if (current.accessToken != staleAccess && !current.isExpired(_now())) {
@@ -105,11 +124,15 @@ class AuthorizedInterceptor extends Interceptor {
     try {
       renewed = await refresher.refresh(current.refreshToken);
     } on RefreshRejectedException {
-      await store.clear();
-      signedOut.emit();
+      if (store.epoch == epoch) {
+        await store.clear();
+        signedOut.emit();
+      }
       rethrow;
     }
-    await store.write(renewed);
+    if (!await store.rotate(renewed, expectedEpoch: epoch)) {
+      throw const SessionSupersededException();
+    }
     return renewed;
   }
 }
