@@ -11,15 +11,32 @@ import 'package:car_rental_mobile/src/network/session_tokens.dart';
 
 class _MemoryStore implements TokenStore {
   SessionTokens? tokens;
+  int _epoch = 0;
+
+  @override
+  int get epoch => _epoch;
 
   @override
   Future<SessionTokens?> read() async => tokens;
 
   @override
-  Future<void> write(SessionTokens value) async => tokens = value;
+  Future<void> write(SessionTokens value) async {
+    _epoch++;
+    tokens = value;
+  }
 
   @override
-  Future<void> clear() async => tokens = null;
+  Future<bool> rotate(SessionTokens value, {required int expectedEpoch}) async {
+    if (_epoch != expectedEpoch) return false;
+    tokens = value;
+    return true;
+  }
+
+  @override
+  Future<void> clear() async {
+    _epoch++;
+    tokens = null;
+  }
 }
 
 var _failures = 0;
@@ -47,6 +64,12 @@ String _randomSecret(Random random) {
 
 Future<void> main(List<String> args) async {
   final base = Uri.parse(args.isEmpty ? 'http://127.0.0.1:8082' : args.first);
+  const loopback = {'127.0.0.1', 'localhost', '::1'};
+  if (base.scheme == 'http' && !loopback.contains(base.host)) {
+    stderr.writeln('Refusing a non-loopback http base URL: $base');
+    exit(2);
+  }
+  stdout.writeln('This script creates synthetic accounts on $base.');
   final random = Random.secure();
   final suffix = List.generate(
     8,
@@ -105,6 +128,7 @@ Future<void> main(List<String> args) async {
 
   await repository.logout();
   _check('logout clears local tokens', store.tokens == null);
+  await Future<void>.delayed(const Duration(seconds: 1));
   _check(
     'refresh token is rejected after logout',
     await _rejected(authApi, rotated.refreshToken),
