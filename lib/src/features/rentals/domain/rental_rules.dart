@@ -1,4 +1,5 @@
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental_draft.dart';
 
 const maxOpenRequests = 3;
 const maxRentalDays = 30;
@@ -87,7 +88,24 @@ List<RentalAction> actionsFor(Rental rental, DateTime today) {
 }
 
 bool dailyRateIsRounded(Rental rental) {
-  final reference =
-      rental.originalPrice ?? rental.totalPrice + (rental.totalSavings ?? 0);
-  return (rental.dailyPrice * rental.days - reference).abs() >= 0.005;
+  return (rental.dailyPrice * rental.days - rental.totalPrice).abs() >= 0.005;
+}
+
+const reconcileClockTolerance = Duration(minutes: 10);
+
+Rental? findCreatedRental(
+  List<Rental> rentals,
+  RentalDraft draft,
+  DateTime sentAt,
+) {
+  final earliest = sentAt.subtract(reconcileClockTolerance);
+  for (final rental in rentals) {
+    if (rental.status == RentalStatus.cancelled) continue;
+    if (rental.car?.id != draft.carId) continue;
+    if (dayOf(rental.startDate) != dayOf(draft.startDate)) continue;
+    if (dayOf(rental.endDate) != dayOf(draft.endDate)) continue;
+    if (rental.createTime.isBefore(earliest)) continue;
+    return rental;
+  }
+  return null;
 }

@@ -1,5 +1,6 @@
 import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental_draft.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,5 +114,73 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('RNT-08 the rounded note compares against the final total', () {
+    expect(rentalRequested.originalPrice, isNot(rentalRequested.totalPrice));
+    expect(dailyRateIsRounded(rentalRequested), isFalse);
+    expect(dailyRateIsRounded(stressRental), isTrue);
+  });
+
+  group('findCreatedRental (RNT-01 reconcile)', () {
+    final sentAt = DateTime.utc(2027, 3, 10, 12);
+    final draft = RentalDraft(
+      carId: 101,
+      startDate: DateTime(2027, 3, 12),
+      endDate: DateTime(2027, 3, 15),
+    );
+
+    Rental rental({
+      int carId = 101,
+      DateTime? start,
+      DateTime? end,
+      DateTime? createTime,
+      RentalStatus status = RentalStatus.requested,
+    }) {
+      return Rental(
+        id: 1,
+        car: RentalCar(id: carId, brand: 'B', model: 'M'),
+        startDate: start ?? DateTime(2027, 3, 12),
+        endDate: end ?? DateTime(2027, 3, 15),
+        days: 4,
+        dailyPrice: 10,
+        totalPrice: 40,
+        currency: 'USD',
+        status: status,
+        createTime: createTime ?? sentAt.add(const Duration(seconds: 2)),
+      );
+    }
+
+    test('matches the same car, dates and a recent createTime', () {
+      final match = rental();
+      expect(
+        findCreatedRental([rental(carId: 5), match], draft, sentAt),
+        match,
+      );
+    });
+
+    test('tolerates a device clock slightly ahead of the server', () {
+      final early = rental(
+        createTime: sentAt.subtract(const Duration(minutes: 5)),
+      );
+      expect(findCreatedRental([early], draft, sentAt), early);
+    });
+
+    test('ignores other cars, dates, cancelled and old rentals', () {
+      expect(
+        findCreatedRental(
+          [
+            rental(carId: 5),
+            rental(start: DateTime(2027, 3, 13)),
+            rental(end: DateTime(2027, 3, 16)),
+            rental(status: RentalStatus.cancelled),
+            rental(createTime: sentAt.subtract(const Duration(hours: 1))),
+          ],
+          draft,
+          sentAt,
+        ),
+        isNull,
+      );
+    });
   });
 }
