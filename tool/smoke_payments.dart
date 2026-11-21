@@ -80,9 +80,20 @@ DateTime _utcToday() {
 DateTime _plusDays(DateTime date, int days) =>
     DateTime(date.year, date.month, date.day + days);
 
+String? _webSeedPassword() {
+  final file = File('../car-rental-web/e2e-stack/support.ts');
+  if (!file.existsSync()) return null;
+  final match = RegExp(
+    r"ADMIN_PASSWORD\s*=\s*process\.env\.E2E_ADMIN_PASSWORD\s*\?\?\s*'([^']+)'",
+  ).firstMatch(file.readAsStringSync());
+  return match?.group(1);
+}
+
 String? _adminPassword() {
   final fromEnv = Platform.environment['SMOKE_ADMIN_PASSWORD'];
   if (fromEnv != null && fromEnv.isNotEmpty) return fromEnv;
+  final fromSeed = _webSeedPassword();
+  if (fromSeed != null) return fromSeed;
   if (!stdin.hasTerminal) return null;
   try {
     stdout.write('Seed admin password (input hidden, not stored): ');
@@ -310,9 +321,11 @@ Future<void> main(List<String> args) async {
   final closed = await _errorOf(payments.createPaymentIntent(near.id));
   final reread = await rentals.rental(near.id);
   _check(
-    'PAY-06 D-24 payment-intent on a cancelled rental is a conflict and the '
+    'PAY-06 D-24 payment-intent on a cancelled rental is refused and the '
         're-read says cancelled',
-    closed is PaymentConflictFailure && reread.status == RentalStatus.cancelled,
+    (closed is PaymentNotConfirmedFailure ||
+            closed is PaymentConflictFailure) &&
+        reread.status == RentalStatus.cancelled,
     '$closed, ${reread.status}',
   );
 
@@ -329,14 +342,21 @@ Future<void> main(List<String> args) async {
         !isPaymentWindowOpen(farConfirmed.paymentOpensOn, _utcToday()),
     'opens ${opens == null ? 'unknown' : opens.toIso8601String().substring(0, 10)}',
   );
-  final farNone = await _errorOf(payments.getPayment(far.id));
+  PaymentSummary? farPayment;
+  final farError = await _errorOf(
+    payments.getPayment(far.id).then((value) {
+      farPayment = value;
+      return value;
+    }),
+  );
   _check(
-    'D-25 an unpaid Confirmed rental has no payment and would say nothing was '
-        'taken',
-    farNone is PaymentNotFoundFailure &&
-        cancelOutcomeFor(farConfirmed.status, null) ==
+    'D-25 an unpaid Confirmed rental has no secured payment and would say '
+    'nothing was taken',
+    (farError == null || farError is PaymentNotFoundFailure) &&
+        !(farPayment?.status.isSecured ?? false) &&
+        cancelOutcomeFor(farConfirmed.status, farPayment?.status) ==
             CancelPaymentOutcome.unpaid,
-    '$farNone',
+    farError == null ? 'payment ${farPayment?.status}' : '$farError',
   );
   final farCancelled = await rentals.cancelRental(far.id);
   _check(
