@@ -42,8 +42,11 @@ void main() {
 
     tearDown(() => signedOut.close());
 
-    SessionCubit build() =>
-        SessionCubit(repository: repository, signedOut: signedOut.stream);
+    SessionCubit build() => SessionCubit(
+      repository: repository,
+      signedOut: signedOut.stream,
+      restoreBackoff: const [Duration.zero, Duration.zero, Duration.zero],
+    );
 
     blocTest<SessionCubit, SessionState>(
       'AUT-06 restore goes unknown to restoring to signedIn with the profile',
@@ -79,6 +82,64 @@ void main() {
       build: build,
       act: (cubit) => cubit.restore(),
       expect: () => const [SessionState.restoring(), SessionState.signedOut()],
+    );
+
+    blocTest<SessionCubit, SessionState>(
+      'D-09 restore retries silently and signs in on a later attempt',
+      setUp: () {
+        var calls = 0;
+        when(() => repository.restore()).thenAnswer((_) async {
+          calls++;
+          if (calls < 3) throw const NetworkFailure();
+          return _jane;
+        });
+      },
+      build: build,
+      act: (cubit) => cubit.restore(),
+      expect: () => [
+        const SessionState.restoring(),
+        const SessionState.signedIn(_jane),
+      ],
+      verify: (_) => verify(() => repository.restore()).called(3),
+    );
+
+    blocTest<SessionCubit, SessionState>(
+      'D-09 restore gives up after three retries and shows login',
+      setUp: () =>
+          when(() => repository.restore()).thenThrow(const NetworkFailure()),
+      build: build,
+      act: (cubit) => cubit.restore(),
+      expect: () => const [SessionState.restoring(), SessionState.signedOut()],
+      verify: (_) => verify(() => repository.restore()).called(4),
+    );
+
+    blocTest<SessionCubit, SessionState>(
+      'm3 logout signs out even when the repository throws',
+      setUp: () => when(() => repository.logout()).thenThrow(StateError('x')),
+      build: build,
+      seed: () => const SessionState.signedIn(_jane),
+      act: (cubit) async {
+        try {
+          await cubit.logout();
+        } on StateError {
+          return;
+        }
+      },
+      expect: () => const [SessionState.signedOut()],
+    );
+
+    blocTest<SessionCubit, SessionState>(
+      'm3 logout is idempotent while pending',
+      setUp: () => when(() => repository.logout()).thenAnswer(
+        (_) => Future<void>.delayed(const Duration(milliseconds: 10)),
+      ),
+      build: build,
+      seed: () => const SessionState.signedIn(_jane),
+      act: (cubit) async {
+        await Future.wait([cubit.logout(), cubit.logout()]);
+      },
+      expect: () => const [SessionState.signedOut()],
+      verify: (_) => verify(() => repository.logout()).called(1),
     );
 
     blocTest<SessionCubit, SessionState>(

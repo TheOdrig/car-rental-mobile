@@ -32,34 +32,57 @@ final class SessionState {
 }
 
 class SessionCubit extends Cubit<SessionState> {
-  SessionCubit({required this._repository, required Stream<void> signedOut})
-    : super(const SessionState.unknown()) {
+  SessionCubit({
+    required this._repository,
+    required Stream<void> signedOut,
+    this.restoreBackoff = const [
+      Duration(milliseconds: 400),
+      Duration(milliseconds: 1000),
+      Duration(milliseconds: 2000),
+    ],
+  }) : super(const SessionState.unknown()) {
     _signedOutSubscription = signedOut.listen((_) => _handleForcedSignOut());
   }
 
   final AuthRepository _repository;
+  final List<Duration> restoreBackoff;
+  bool _loggingOut = false;
   late final StreamSubscription<void> _signedOutSubscription;
 
   Future<void> restore() async {
     emit(const SessionState.restoring());
-    try {
-      final profile = await _repository.restore();
-      if (isClosed) return;
-      emit(
-        profile == null
-            ? const SessionState.signedOut()
-            : SessionState.signedIn(profile),
-      );
-    } on Object {
-      if (!isClosed) emit(const SessionState.signedOut());
+    for (var attempt = 0; ; attempt++) {
+      try {
+        final profile = await _repository.restore();
+        if (isClosed) return;
+        emit(
+          profile == null
+              ? const SessionState.signedOut()
+              : SessionState.signedIn(profile),
+        );
+        return;
+      } on Object {
+        if (attempt >= restoreBackoff.length) {
+          if (!isClosed) emit(const SessionState.signedOut());
+          return;
+        }
+        await Future<void>.delayed(restoreBackoff[attempt]);
+        if (isClosed) return;
+      }
     }
   }
 
   void signIn(UserProfile profile) => emit(SessionState.signedIn(profile));
 
   Future<void> logout() async {
-    await _repository.logout();
-    if (!isClosed) emit(const SessionState.signedOut());
+    if (_loggingOut || state.status != SessionStatus.signedIn) return;
+    _loggingOut = true;
+    try {
+      await _repository.logout();
+    } finally {
+      _loggingOut = false;
+      if (!isClosed) emit(const SessionState.signedOut());
+    }
   }
 
   void _handleForcedSignOut() {

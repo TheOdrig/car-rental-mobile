@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:car_rental_mobile/src/features/auth/data/auth_api.dart';
 import 'package:car_rental_mobile/src/features/auth/data/profile_api.dart';
 import 'package:car_rental_mobile/src/features/auth/domain/auth_failure.dart';
@@ -24,7 +26,6 @@ class DefaultAuthRepository implements AuthRepository {
     try {
       return await _profileApi.fetch();
     } on InvalidCredentialsFailure {
-      await _store.clear();
       return null;
     }
   }
@@ -34,12 +35,14 @@ class DefaultAuthRepository implements AuthRepository {
     required String username,
     required String password,
   }) async {
+    await _revokeStoredSession();
     final grant = await _authApi.login(username: username, password: password);
     return _establish(grant);
   }
 
   @override
   Future<UserProfile> register(RegistrationData data) async {
+    await _revokeStoredSession();
     final grant = await _authApi.register(data);
     return _establish(grant);
   }
@@ -49,13 +52,21 @@ class DefaultAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    final tokens = await _store.read();
+    await _store.clear();
+    if (tokens != null) unawaited(_revoke(tokens.refreshToken));
+  }
+
+  Future<void> _revokeStoredSession() async {
+    final tokens = await _store.read();
+    if (tokens != null) unawaited(_revoke(tokens.refreshToken));
+  }
+
+  Future<void> _revoke(String refreshToken) async {
     try {
-      final tokens = await _store.read();
-      if (tokens != null) await _authApi.logout(tokens.refreshToken);
+      await _authApi.logout(refreshToken);
     } on Object {
       return;
-    } finally {
-      await _store.clear();
     }
   }
 
