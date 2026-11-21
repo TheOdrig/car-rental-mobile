@@ -1149,6 +1149,66 @@ void main() {
       });
 
       testWidgets(
+        'AUT-03 a forced sign-out on a pushed pay page goes to login',
+        (tester) async {
+          await openRentals(tester);
+          await tester.tap(find.text(RentalAction.pay.label));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041/pay');
+
+          signedOut.add(null);
+          await tester.pumpAndSettle();
+
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+          expect(find.text(PaymentsCopy.screenTitle), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'AUT-03 a forced sign-out on a pushed detail goes to login and returns',
+        (tester) async {
+          await openRentals(tester);
+          await tester.tap(find.text('CR-001041'));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041');
+
+          signedOut.add(null);
+          await tester.pumpAndSettle();
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+          expect(find.text('Rental CR-001041'), findsNothing);
+
+          await logIn(tester);
+
+          expect(topLocation(router), '/rentals/1041');
+          expect(find.text('Rental CR-001041'), findsOneWidget);
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals);
+        },
+      );
+
+      testWidgets(
+        'AUT-03 after a sign-out on a pushed pay page login restores the stack',
+        (tester) async {
+          await openRentals(tester);
+          await tester.tap(find.text(RentalAction.pay.label));
+          await tester.pumpAndSettle();
+
+          signedOut.add(null);
+          await tester.pumpAndSettle();
+          await logIn(tester);
+
+          expect(topLocation(router), '/rentals/1041/pay');
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041');
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals);
+        },
+      );
+
+      testWidgets(
         'AUT-03 a forced sign-out on the pay route redirects to login',
         (tester) async {
           rentals.onRental = (_) async => rentalConfirmedPayable;

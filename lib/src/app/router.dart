@@ -246,21 +246,27 @@ GoRouter buildRouter({required SessionCubit session}) {
             start: parseApiDate(state.uri.queryParameters['start']),
             end: parseApiDate(state.uri.queryParameters['end']),
           );
-          return BlocProvider<RentalRequestCubit>(
-            create: (_) => sl<RentalRequestCubit>(param1: args)..load(),
-            child: RentalRequestPage(
-              onBack: () =>
-                  context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              onBrowseCars: () => context.go(AppRoutes.home),
-              onChooseDifferentDates: () => context.canPop()
-                  ? context.pop()
-                  : context.go(AppRoutes.carDetail(id)),
-              onOpenRentals: () => context.go(AppRoutes.rentals),
-              onViewRental: (rentalId) {
-                context.go(AppRoutes.rentals);
-                unawaited(context.push<void>(AppRoutes.rentalDetail(rentalId)));
-              },
-              onReturnHome: () => context.go(AppRoutes.home),
+          return _SignedOutGuard(
+            location: state.uri.toString(),
+            child: BlocProvider<RentalRequestCubit>(
+              create: (_) => sl<RentalRequestCubit>(param1: args)..load(),
+              child: RentalRequestPage(
+                onBack: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.home),
+                onBrowseCars: () => context.go(AppRoutes.home),
+                onChooseDifferentDates: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.carDetail(id)),
+                onOpenRentals: () => context.go(AppRoutes.rentals),
+                onViewRental: (rentalId) {
+                  context.go(AppRoutes.rentals);
+                  unawaited(
+                    context.push<void>(AppRoutes.rentalDetail(rentalId)),
+                  );
+                },
+                onReturnHome: () => context.go(AppRoutes.home),
+              ),
             ),
           );
         },
@@ -273,19 +279,23 @@ GoRouter buildRouter({required SessionCubit session}) {
             : AppRoutes.rentals,
         builder: (context, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '')!;
-          return BlocProvider<RentalDetailCubit>(
-            create: (_) => sl<RentalDetailCubit>(param1: id)..load(),
-            child: RentalDetailPage(
-              payEnabled: sl<AppConfig>().payEnabled,
-              onBack: () => context.canPop()
-                  ? context.pop()
-                  : context.go(AppRoutes.rentals),
-              onOpenRentals: () => context.go(AppRoutes.rentals),
-              onBrowseCars: () => context.go(AppRoutes.home),
-              onOpenCar: (carId) =>
-                  unawaited(context.push<void>(AppRoutes.carDetail(carId))),
-              onPay: (rental) =>
-                  unawaited(context.push<void>(AppRoutes.rentalPay(rental.id))),
+          return _SignedOutGuard(
+            location: state.uri.toString(),
+            child: BlocProvider<RentalDetailCubit>(
+              create: (_) => sl<RentalDetailCubit>(param1: id)..load(),
+              child: RentalDetailPage(
+                payEnabled: sl<AppConfig>().payEnabled,
+                onBack: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.rentals),
+                onOpenRentals: () => context.go(AppRoutes.rentals),
+                onBrowseCars: () => context.go(AppRoutes.home),
+                onOpenCar: (carId) =>
+                    unawaited(context.push<void>(AppRoutes.carDetail(carId))),
+                onPay: (rental) => unawaited(
+                  context.push<void>(AppRoutes.rentalPay(rental.id)),
+                ),
+              ),
             ),
           );
         },
@@ -303,12 +313,15 @@ GoRouter buildRouter({required SessionCubit session}) {
             unawaited(context.push<void>(AppRoutes.rentalDetail(id)));
           }
 
-          return BlocProvider<PayRentalCubit>(
-            create: (_) => sl<PayRentalCubit>(param1: id)..prepare(),
-            child: PayRentalPage(
-              onBack: () => context.canPop() ? context.pop() : viewRental(),
-              onViewRental: viewRental,
-              onMyRentals: () => context.go(AppRoutes.rentals),
+          return _SignedOutGuard(
+            location: state.uri.toString(),
+            child: BlocProvider<PayRentalCubit>(
+              create: (_) => sl<PayRentalCubit>(param1: id)..prepare(),
+              child: PayRentalPage(
+                onBack: () => context.canPop() ? context.pop() : viewRental(),
+                onViewRental: viewRental,
+                onMyRentals: () => context.go(AppRoutes.rentals),
+              ),
             ),
           );
         },
@@ -437,6 +450,26 @@ void _returnToTarget(GoRouter router, String? from) {
     unawaited(router.push<void>(AppRoutes.carDetail(id)));
   }
   unawaited(router.push<void>(target));
+}
+
+class _SignedOutGuard extends StatelessWidget {
+  const _SignedOutGuard({required this.location, required this.child});
+
+  final String location;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<SessionCubit, SessionState>(
+      listenWhen: (previous, current) =>
+          current.status == SessionStatus.signedOut &&
+          previous.status != SessionStatus.signedOut,
+      listener: (context, state) =>
+          GoRouter.of(context)
+              .go(AppRoutes.authLocation(AppRoutes.login, location)),
+      child: child,
+    );
+  }
 }
 
 class _TabGate extends StatelessWidget {
