@@ -1,12 +1,16 @@
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
 enum CancelDialogVariant { list, detail }
 
 enum CancelDialogPhase { confirm, cancelling, failed }
+
+enum CancelPaymentOutcome { none, unpaid, authorized, captured }
 
 @immutable
 class CancelDialogState {
@@ -15,12 +19,14 @@ class CancelDialogState {
     required this.variant,
     this.phase = CancelDialogPhase.confirm,
     this.errorMessage,
+    this.outcome = CancelPaymentOutcome.none,
   });
 
   final Rental rental;
   final CancelDialogVariant variant;
   final CancelDialogPhase phase;
   final String? errorMessage;
+  final CancelPaymentOutcome outcome;
 }
 
 class CancelDialogLayer extends StatelessWidget {
@@ -93,7 +99,8 @@ class CancelRentalDialog extends StatelessWidget {
     final title = list
         ? RentalsCopy.cancelListTitle
         : RentalsCopy.cancelDetailTitle;
-    final description = list
+    final outcome = state.outcome;
+    final description = list || outcome != CancelPaymentOutcome.none
         ? RentalsCopy.cancelListDescription
         : RentalsCopy.cancelDetailDescription;
     return Semantics(
@@ -127,6 +134,13 @@ class CancelRentalDialog extends StatelessWidget {
                 if (list) ...[
                   const SizedBox(height: 16),
                   _Summary(rental: rental),
+                ],
+                if (outcome != CancelPaymentOutcome.none) ...[
+                  const SizedBox(height: 16),
+                  _OutcomeNote(
+                    outcome: outcome,
+                    amount: formatMoney(rental.totalPrice, rental.currency),
+                  ),
                 ],
                 if (state.phase == CancelDialogPhase.failed &&
                     state.errorMessage != null) ...[
@@ -172,6 +186,48 @@ class CancelRentalDialog extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _OutcomeNote extends StatelessWidget {
+  const _OutcomeNote({required this.outcome, required this.amount});
+
+  final CancelPaymentOutcome outcome;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<AppTokens>()!;
+    final color = tokens.primarySubtleForeground;
+    final text = switch (outcome) {
+      CancelPaymentOutcome.authorized =>
+        RentalPaymentsProposedCopy.cancelAuthorized(amount),
+      CancelPaymentOutcome.captured =>
+        RentalPaymentsProposedCopy.cancelCaptured(amount),
+      _ => RentalPaymentsProposedCopy.cancelUnpaid,
+    };
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tokens.primarySubtle,
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.credit_card, size: 18, color: color),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(color: color)),
+          ),
+        ],
       ),
     );
   }

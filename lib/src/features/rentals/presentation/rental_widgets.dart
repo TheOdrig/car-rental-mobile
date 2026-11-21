@@ -87,11 +87,13 @@ class RentalPaymentNote extends StatelessWidget {
   const RentalPaymentNote({
     required this.rental,
     this.payEnabled = true,
+    this.showState = true,
     super.key,
   });
 
   final Rental rental;
   final bool payEnabled;
+  final bool showState;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +109,7 @@ class RentalPaymentNote extends StatelessWidget {
       _ => null,
     };
     if (stateLabel != null) {
+      if (!showState) return const SizedBox.shrink();
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [

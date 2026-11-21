@@ -25,12 +25,14 @@ class GalleryIndexPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'S4 rental request, my rentals and rental detail (F-05, F-06, '
-                  'rules RNT-01 to RNT-10, decisions D-06, D-10, D-11, D-15 and '
-                  'D-16) are proposed and wait for approval; the S2 auth and S3 '
-                  'catalog screens are implemented. Screens live '
+                  'S5 pay rental, the payment status on the rental detail and '
+                  'cancelling a confirmed rental (F-06, F-07, rules PAY-01 to '
+                  'PAY-07, RNT-07, decisions D-04, D-18, D-20) are proposed and '
+                  'wait for approval; the S2 auth, S3 catalog and S4 rentals '
+                  'screens are implemented. Screens live '
                   'in lib/src/features/*/presentation; this gallery is a '
-                  'preview wrapper with fixtures only, no network.',
+                  'preview wrapper with fixtures only, no network and no '
+                  'Stripe SDK.',
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
@@ -50,7 +52,7 @@ class GalleryIndexPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const _Section(title: 'Root decisions behind S3 and S4'),
+                const _Section(title: 'Root decisions behind S3, S4 and S5'),
                 for (final entry in rootDecisions.entries)
                   ListTile(
                     dense: true,

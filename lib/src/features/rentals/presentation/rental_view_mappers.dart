@@ -2,6 +2,7 @@ import 'package:car_rental_mobile/src/features/catalog/domain/car_status.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/booking_card.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_failure.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
@@ -119,4 +120,14 @@ CancelDialogState? cancelDialogState(
           }
         : null,
   );
+}
+
+CancelPaymentOutcome cancelPaymentOutcome(Rental rental) {
+  if (rental.status != RentalStatus.confirmed) return CancelPaymentOutcome.none;
+  return switch (rental.paymentStatus) {
+    RentalPaymentStatus.authorized => CancelPaymentOutcome.authorized,
+    RentalPaymentStatus.captured => CancelPaymentOutcome.captured,
+    RentalPaymentStatus.refunded => CancelPaymentOutcome.none,
+    _ => CancelPaymentOutcome.unpaid,
+  };
 }

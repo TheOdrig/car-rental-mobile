@@ -3,7 +3,10 @@ import 'package:car_rental_mobile/src/dev_gallery/cases/car-filters/fixtures.dar
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/forgot-password/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/login/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/pay-rental/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/register/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-cancel-confirmed/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail-payment/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-request/fixtures.dart';
@@ -24,6 +27,9 @@ final galleryScreens = <GalleryScreen>[
   rentalRequestScreen,
   rentalListScreen,
   rentalDetailScreen,
+  payRentalScreen,
+  rentalDetailPaymentScreen,
+  rentalCancelConfirmedScreen,
 ];
 
 const blockedResetPassword = BlockedScreen(
@@ -142,9 +148,65 @@ const openQuestions = <OpenQuestion>[
         'action; the Account tab (S6) owns that data.',
     blocks: [],
   ),
+  OpenQuestion(
+    id: 'O-11',
+    question:
+        'How does the app behave against the dev stub gateway and against '
+        'the prod profile with Stripe test keys (rule PAY-05)? The stub '
+        'returns a fake clientSecret (stub_secret_...), no publishableKey and '
+        'an intent that is already AUTHORIZED; only the prod profile gives a '
+        'real PaymentSheet.',
+    recommended:
+        'No simulated-success path in any build. Follow the web: an intent '
+        'that is already AUTHORIZED or CAPTURED goes straight to the '
+        'Authorized screen without a sheet (that is how the stub works); an '
+        'unsecured intent with an empty or non-pk_test_ publishableKey shows '
+        '"Payments are not configured". A real sheet run needs the API prod '
+        'profile with Stripe test keys, run by the owner as a device check.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-12',
+    question:
+        'What the pay screen says after a 409 on payment-intent. The API '
+        'uses 409 INVALID_PAYMENT_STATE both for an already settled payment '
+        'and for a payment closed by a cancelled rental; the web shows '
+        '"Already paid" for every 409. Affects pay-rental.',
+    recommended:
+        'Re-read the rental after a 409 (the web also invalidates the rental '
+        'query): Cancelled shows "Rental Cancelled / This rental has been '
+        'cancelled."; anything else shows "Already paid". Both texts are '
+        'already ported.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-13',
+    question:
+        'Customer copy for cancelling a Confirmed rental (rules PAY-07, '
+        'RNT-07, PAY-04). The web has none: it offers Cancel on Requested only and '
+        'only the admin dialog mentions that an authorized payment is '
+        'released. Affects rental-cancel-confirmed.',
+    recommended:
+        'Use the proposed outcome notes per payment status (hold released, '
+        'nothing taken, or full refund) and the proposed failure sentence for '
+        'a 402; make no claim about how long the card issuer takes to show '
+        'the release, because the API gives no timing. After success show '
+        'the payment card with the real outcome from GET /payment.',
+    blocks: [],
+  ),
 ];
 
 const rootDecisions = <String, String>{
+  'D-04':
+      'Payments go through the Stripe PaymentSheet (flutter_stripe) on the '
+      'existing PaymentIntent endpoint, test mode only. A real sheet needs '
+      'the API prod profile with test keys (PAY-05, O-11).',
+  'D-18':
+      'Owner O-07: cancel only Requested rentals in v1; Confirmed cancel '
+      'with refund copy comes with S5 (rental-cancel-confirmed).',
+  'D-20':
+      'Owner O-09: the Pay entry is built behind one flag, off until S5; '
+      'pay-rental is the screen it opens.',
   'D-06':
       'No push notifications in v1; rental status is pulled by pull-to-'
       'refresh and on app resume (RNT-05).',
@@ -189,6 +251,38 @@ const previewNotes = <String>[
       'ISO date-times.',
   'The Pay entry on a Confirmed rental is an S5 entry point; S5 builds the '
       'payment flow and the separate payment status call.',
+  'S5 fixtures are typed from contracts/backend/v1/openapi.json '
+      '(PaymentIntentResult, PaymentSummary, PaymentStatus, RentalResponse, '
+      'CancelRequest) with synthetic values; no network and no Stripe SDK '
+      'is used (flutter_stripe is not added yet). The fixture "today" is '
+      '2027-03-10.',
+  'Implementation note, not a UI decision: flutter_stripe needs Android '
+      'changes at wiring time. MainActivity must extend '
+      'FlutterFragmentActivity (it extends FlutterActivity now), and the '
+      'activity themes LaunchTheme and NormalTheme in res/values and '
+      'res/values-night must descend from Theme.AppCompat or '
+      'Theme.MaterialComponents (they inherit android:Theme.Light.NoTitleBar '
+      'and Theme.Black.NoTitleBar now). Those themes only paint the window '
+      'while the Flutter engine starts, so the Dart theme and every screen '
+      'here stay as they are; the native sheet is styled through the '
+      'PaymentSheet appearance parameters. Also minSdk 21 or higher, Kotlin '
+      '1.8 or higher (2.4.0 is set), Android Gradle plugin 8 or higher and '
+      'the Stripe proguard rules for release builds; rebuild after the '
+      'change, hot reload does not pick it up.',
+  'Polling after the sheet closes follows the web: GET /payment after 1 s, '
+      '2 s, then every 4 s, stopping at AUTHORIZED, CAPTURED or FAILED or '
+      'after 30 s (car-rental-web entities/payment model). Leaving the '
+      'screen while it is confirming is safe: Pay now calls the idempotent '
+      'payment-intent endpoint, which re-reads the gateway first, so a '
+      'completed authorization comes back as AUTHORIZED instead of a second '
+      'payment.',
+  'The dev stub reports every intent as authorized at once, so against '
+      'the dev profile the pay screen reaches Authorized without the '
+      'sheet (see O-11); the Android emulator reaches the API at '
+      'http://10.0.2.2:8082.',
+  'The PaymentSheet opens over the Ready screen and is not rendered in this '
+      'gallery. While it is open, the Ready screen stays behind it with the '
+      'button disabled and "Processing...".',
 ];
 
 const proposedMicrocopy = <String, String>{
@@ -208,6 +302,22 @@ const proposedMicrocopy = <String, String>{
   'Forgot password, finish the reset in the browser (D-07)':
       'Open the link in the email to finish resetting your password in your '
       'browser.',
+  'Pay rental, sheet dismissed line (PAY-02)':
+      'You closed the payment sheet before paying.',
+  'Pay rental, status unreachable line (PAY-03)':
+      'Your payment may have gone through. Do not pay again; refresh the '
+      'status instead.',
+  'Rental cancel dialog, hold released (RNT-07, O-13)':
+      'Your card is not charged. The hold of EUR 145.50 on your card is '
+      'released.',
+  'Rental cancel dialog, not paid yet (RNT-07, O-13)':
+      'No payment was taken for this rental, so there is nothing to refund.',
+  'Rental cancel dialog, payment captured (RNT-07, O-13)':
+      r'The payment of $356.00 was already taken. It is refunded to your '
+      'card in full.',
+  'Rental cancel dialog, payment error (RNT-07, O-13)':
+      'The payment could not be released, so the rental was not cancelled. '
+      'Try again in a moment.',
 };
 
 const themeSource =

@@ -1,6 +1,9 @@
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-filters/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/pay-rental/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-cancel-confirmed/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail-payment/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-request/fixtures.dart';
@@ -57,7 +60,7 @@ void main() {
     ]) {
       for (
         var i = 0;
-        i < 40 && find.textContaining(text).evaluate().isEmpty;
+        i < 120 && find.textContaining(text).evaluate().isEmpty;
         i++
       ) {
         await tester.drag(scrollable, const Offset(0, -300));
@@ -86,7 +89,7 @@ void main() {
     ]) {
       for (
         var i = 0;
-        i < 80 && find.textContaining(text).evaluate().isEmpty;
+        i < 160 && find.textContaining(text).evaluate().isEmpty;
         i++
       ) {
         await tester.drag(scrollable, const Offset(0, -300));
@@ -95,6 +98,55 @@ void main() {
       expect(find.textContaining(text), findsWidgets, reason: text);
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('index lists the S5 screens, D-04, D-18 and O-11 to O-13', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(1200, 900));
+    final scrollable = find.byType(Scrollable).first;
+    for (final text in [
+      'D-04',
+      'D-18',
+      'Pay rental',
+      'Rental detail, payment status',
+      'Cancel a confirmed rental',
+      'O-11: ',
+      'O-12: ',
+      'O-13: ',
+      'FlutterFragmentActivity',
+    ]) {
+      for (
+        var i = 0;
+        i < 120 && find.textContaining(text).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(scrollable, const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(find.textContaining(text), findsWidgets, reason: text);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every S5 state is selectable through the URL', (tester) async {
+    final router = await _pump(tester, const Size(1200, 900));
+    for (final screen in [
+      payRentalScreen,
+      rentalDetailPaymentScreen,
+      rentalCancelConfirmedScreen,
+    ]) {
+      for (final state in screen.states) {
+        router.go(screen.stateRoute(state.id));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${screen.id}/${state.id}',
+        );
+      }
+    }
   });
 
   testWidgets('every S4 state is selectable through the URL', (tester) async {

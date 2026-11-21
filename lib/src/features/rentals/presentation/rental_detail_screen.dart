@@ -4,6 +4,7 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_card.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
@@ -18,12 +19,14 @@ class RentalDetailViewState {
     this.status = RentalDetailStatus.ready,
     this.rental,
     this.cancelDialog,
+    this.payment,
   });
 
   final DateTime today;
   final RentalDetailStatus status;
   final Rental? rental;
   final CancelDialogState? cancelDialog;
+  final RentalPaymentInfo? payment;
 }
 
 class RentalDetailScreen extends StatelessWidget {
@@ -40,6 +43,7 @@ class RentalDetailScreen extends StatelessWidget {
     required this.onOpenCar,
     this.onRefresh,
     this.payEnabled = true,
+    this.cancelConfirmedEnabled = false,
     super.key,
   });
 
@@ -55,6 +59,7 @@ class RentalDetailScreen extends StatelessWidget {
   final ValueChanged<int> onOpenCar;
   final Future<void> Function()? onRefresh;
   final bool payEnabled;
+  final bool cancelConfirmedEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -130,13 +135,18 @@ class _ReadyBody extends StatelessWidget {
     final scheme = theme.colorScheme;
     final tokens = theme.extension<AppTokens>()!;
     final car = rental.car;
-    final canCancel = canCancelFromApp(rental.status);
+    final canCancel =
+        canCancelFromApp(rental.status) ||
+        (screen.cancelConfirmedEnabled &&
+            rental.status == RentalStatus.confirmed);
+    final paymentInfo = state.payment;
     final hasNotes =
         rental.notes != null ||
         rental.approvalNotes != null ||
         rental.pickupNotes != null ||
         rental.returnNotes != null;
     final showPayment =
+        (paymentInfo != null && rental.status != RentalStatus.requested) ||
         (screen.payEnabled && rental.status == RentalStatus.confirmed) ||
         (rental.status != RentalStatus.requested &&
             rental.status != RentalStatus.cancelled &&
@@ -193,12 +203,21 @@ class _ReadyBody extends StatelessWidget {
         ],
         if (showPayment) ...[
           const SizedBox(height: 16),
-          _PaymentCard(
-            rental: rental,
-            today: state.today,
-            payEnabled: screen.payEnabled,
-            onPay: screen.onPay,
-          ),
+          if (paymentInfo != null)
+            RentalPaymentStatusCard(
+              rental: rental,
+              today: state.today,
+              info: paymentInfo,
+              payEnabled: screen.payEnabled,
+              onPay: screen.onPay,
+            )
+          else
+            _PaymentCard(
+              rental: rental,
+              today: state.today,
+              payEnabled: screen.payEnabled,
+              onPay: screen.onPay,
+            ),
         ],
         const SizedBox(height: 16),
         SectionCard(
