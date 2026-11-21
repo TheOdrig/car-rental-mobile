@@ -37,6 +37,9 @@ List<String> importViolations(String from, String import) {
   if (_layer(from) == 'presentation' && import.startsWith('package:dio/')) {
     found.add('UI imports Dio');
   }
+  if (import.startsWith('package:flutter_stripe/') && _layer(from) != 'data') {
+    found.add('flutter_stripe outside a data layer');
+  }
   if (from.startsWith('src/shared/') &&
       (_under(target, 'src/features') || _under(target, 'src/app'))) {
     found.add('shared imports a feature or app composition');
@@ -108,6 +111,10 @@ void main() {
         'src/features/home/presentation/page.dart',
         'package:dio/dio.dart',
       ),
+      'flutter_stripe outside a data layer': (
+        'src/features/payments/presentation/pay_rental_screen.dart',
+        'package:flutter_stripe/flutter_stripe.dart',
+      ),
       'shared imports a feature or app composition': (
         'src/shared/theme/widget.dart',
         'package:car_rental_mobile/src/features/home/domain/model.dart',
@@ -117,6 +124,27 @@ void main() {
       test(rule, () {
         expect(importViolations(sample.$1, sample.$2), contains(rule));
       });
+    });
+
+    test('flutter_stripe is allowed in a data layer only', () {
+      const stripe = 'package:flutter_stripe/flutter_stripe.dart';
+      expect(
+        importViolations('src/features/payments/data/gateway.dart', stripe),
+        isEmpty,
+      );
+      for (final from in [
+        'src/features/payments/domain/gateway.dart',
+        'src/features/payments/application/cubit.dart',
+        'src/features/payments/presentation/page.dart',
+        'src/app/composition.dart',
+        'src/shared/theme/widget.dart',
+      ]) {
+        expect(
+          importViolations(from, stripe),
+          contains('flutter_stripe outside a data layer'),
+          reason: from,
+        );
+      }
     });
 
     test("a feature may use its own data and another feature's domain", () {
