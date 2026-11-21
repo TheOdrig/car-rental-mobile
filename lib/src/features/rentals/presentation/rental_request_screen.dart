@@ -68,6 +68,7 @@ class RentalRequestScreen extends StatelessWidget {
     required this.onBrowseCars,
     required this.onChooseDifferentDates,
     required this.onOpenRentals,
+    required this.onCheckAgain,
     required this.onViewBooking,
     required this.onReturnHome,
     super.key,
@@ -81,6 +82,7 @@ class RentalRequestScreen extends StatelessWidget {
   final VoidCallback onBrowseCars;
   final VoidCallback onChooseDifferentDates;
   final VoidCallback onOpenRentals;
+  final VoidCallback onCheckAgain;
   final VoidCallback onViewBooking;
   final VoidCallback onReturnHome;
 
@@ -308,9 +310,22 @@ class _FormBodyState extends State<_FormBody> {
         if (uncertain) ...[
           const _UncertainPanel(),
           const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: screen.onOpenRentals,
-            child: const Text(RentalsCopy.myRentals),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: screen.onOpenRentals,
+                  child: const Text(RentalsCopy.myRentals),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: screen.onCheckAgain,
+                  child: const Text(RentalsProposedCopy.checkAgain),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
         ] else if (banner != null) ...[

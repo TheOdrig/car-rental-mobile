@@ -59,6 +59,7 @@ final _fullTexts = <String, List<String>>{
     RentalsProposedCopy.uncertainTitle,
     RentalsProposedCopy.uncertainBody,
     RentalsProposedCopy.uncertainPaused,
+    RentalsProposedCopy.checkAgain,
     RentalsCopy.myRentals,
   ],
   'dates-taken': [RentalsCopy.carBooked],
@@ -100,6 +101,7 @@ RentalRequestScreen _screen({
     onBrowseCars: () {},
     onChooseDifferentDates: () {},
     onOpenRentals: () {},
+    onCheckAgain: () {},
     onViewBooking: () {},
     onReturnHome: () {},
   );

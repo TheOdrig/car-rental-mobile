@@ -20,6 +20,7 @@ Widget rentalRequestBody(RentalRequestViewState state) {
     onBrowseCars: _noop,
     onChooseDifferentDates: _noop,
     onOpenRentals: _noop,
+    onCheckAgain: _noop,
     onViewBooking: _noop,
     onReturnHome: _noop,
   );
@@ -130,7 +131,8 @@ final rentalRequestScreen = GalleryScreen(
       'Uncertain (timeout)',
       'No response before the timeout, or the connection dropped after '
           'sending: the write may have been created (RNT-01). The request is '
-          'never retried blindly; sending stays paused',
+          'never retried blindly; sending stays paused. Check again reads '
+          'GET /api/v1/rentals/me and shows success if the request is there',
       _ready(submit: RentalSubmitPhase.uncertain),
     ),
     _state(
@@ -304,8 +306,8 @@ final rentalRequestScreen = GalleryScreen(
     ),
     ElementGroup(
       name:
-          'Uncertain state: title, body, "Sending is paused" line, My '
-          'Rentals button',
+          'Uncertain state: title, body, "Sending is paused" line, '
+          'Check again button, My Rentals button',
       provenance: Provenance.proposed,
       source:
           'RNT-01 decides the behaviour (never retry blindly); the web has '

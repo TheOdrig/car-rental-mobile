@@ -47,6 +47,7 @@ class RentalRequestPage extends StatelessWidget {
               onBrowseCars: onBrowseCars,
               onChooseDifferentDates: onChooseDifferentDates,
               onOpenRentals: onOpenRentals,
+              onCheckAgain: () => unawaited(cubit.reconcile()),
               onViewBooking: () {
                 final id = state.createdRental?.id;
                 if (id != null) onViewRental(id);

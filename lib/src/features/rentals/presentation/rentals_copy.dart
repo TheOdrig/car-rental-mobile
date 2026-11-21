@@ -213,6 +213,7 @@ abstract final class RentalsProposedCopy {
   static const uncertainBody =
       'The request may or may not have reached us. Do not send it again. '
       'Check My Rentals first: if it is listed there, it was received.';
+  static const checkAgain = 'Check again';
   static const uncertainPaused =
       'Sending is paused so the request is not created twice.';
   static const expiresNote =

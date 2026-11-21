@@ -302,6 +302,30 @@ void main() {
       expect(rentals.requests, hasLength(1));
     });
 
+    testWidgets('RNT-01 Check again reconciles and succeeds on a match', (
+      tester,
+    ) async {
+      rentals.onRequest = (_) => rentalFailure(const RentalUncertainFailure());
+      rentals.onMine = () async => const [];
+      final cubit = await pumpRequest(tester);
+      await submit(tester);
+      expect(cubit.state.submit, RentalSubmitStep.uncertain);
+      expect(rentals.mineCalls, 1);
+
+      await _reveal(tester, find.text(RentalsProposedCopy.checkAgain));
+      await tester.tap(find.text(RentalsProposedCopy.checkAgain));
+      await tester.pumpAndSettle();
+      expect(rentals.mineCalls, 2);
+      expect(cubit.state.submit, RentalSubmitStep.uncertain);
+
+      rentals.onMine = () async => [_created()];
+      await tester.tap(find.text(RentalsProposedCopy.checkAgain));
+      await tester.pumpAndSettle();
+
+      expect(find.text(RentalsCopy.successTitle), findsOneWidget);
+      expect(rentals.requests, hasLength(1));
+    });
+
     testWidgets('route states: loading error, not found, missing, invalid', (
       tester,
     ) async {
@@ -454,6 +478,7 @@ void main() {
     });
 
     testWidgets('RNT-04 cancel confirms before the API call', (tester) async {
+      rentals.onRental = (_) async => rentalRequested;
       rentals.onMine = () async => [rentalRequested];
       rentals.onCancel = (_) async => rentalRequested;
       await pumpList(tester);
@@ -480,6 +505,7 @@ void main() {
     testWidgets('RNT-04 a refused cancel shows the failed state', (
       tester,
     ) async {
+      rentals.onRental = (_) async => rentalRequested;
       rentals.onMine = () async => [rentalRequested];
       rentals.onCancel = (_) =>
           rentalFailure(const RentalCancelNotAllowedFailure());
