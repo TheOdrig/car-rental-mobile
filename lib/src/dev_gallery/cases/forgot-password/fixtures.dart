@@ -142,4 +142,6 @@ final forgotPasswordScreen = GalleryScreen(
       source: 'Presentation detail not fixed by a decision',
     ),
   ],
+  status: 'implemented',
+  slice: 'S2',
 );

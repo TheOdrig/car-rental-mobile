@@ -36,6 +36,8 @@ class GalleryScreen {
     required this.states,
     required this.groups,
     this.notRendered = const [],
+    this.status = 'proposed',
+    this.slice = 'S3',
   });
 
   final String id;
@@ -44,6 +46,8 @@ class GalleryScreen {
   final List<GalleryState> states;
   final List<ElementGroup> groups;
   final List<String> notRendered;
+  final String status;
+  final String slice;
 
   String get route => '/$id';
 

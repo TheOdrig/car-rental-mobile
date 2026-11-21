@@ -137,6 +137,8 @@ final registerScreen = GalleryScreen(
       source: 'Presentation detail not fixed by a decision',
     ),
   ],
+  status: 'implemented',
+  slice: 'S2',
   notRendered: const [
     'Confirm password and terms checkbox (web only; not part of the API '
         'request and not decided for mobile)',

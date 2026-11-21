@@ -1,0 +1,304 @@
+import 'package:car_rental_mobile/src/features/catalog/domain/car_filters.dart';
+import 'package:car_rental_mobile/src/features/catalog/domain/car_summary.dart';
+import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
+import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
+import 'package:flutter/material.dart';
+
+enum CarListStatus { loading, ready, failure }
+
+enum CarSort {
+  recommended,
+  priceAsc,
+  priceDesc,
+  nameAsc;
+
+  String get label => switch (this) {
+    CarSort.recommended => CatalogCopy.sortRecommended,
+    CarSort.priceAsc => CatalogCopy.sortPriceAsc,
+    CarSort.priceDesc => CatalogCopy.sortPriceDesc,
+    CarSort.nameAsc => CatalogCopy.sortNameAsc,
+  };
+}
+
+@immutable
+class CarListViewState {
+  const CarListViewState({
+    this.status = CarListStatus.ready,
+    this.cars = const [],
+    this.total = 0,
+    this.query = '',
+    this.filters = const CarFilterSelection(),
+    this.sort = CarSort.recommended,
+  });
+
+  final CarListStatus status;
+  final List<CarSummary> cars;
+  final int total;
+  final String query;
+  final CarFilterSelection filters;
+  final CarSort sort;
+}
+
+class CarListScreen extends StatefulWidget {
+  const CarListScreen({
+    required this.state,
+    required this.onQueryChanged,
+    required this.onOpenFilters,
+    required this.onRemoveFilter,
+    required this.onClearFilters,
+    required this.onSortChanged,
+    required this.onRetry,
+    required this.onOpenCar,
+    super.key,
+  });
+
+  final CarListViewState state;
+  final ValueChanged<String> onQueryChanged;
+  final VoidCallback onOpenFilters;
+  final ValueChanged<CarFilterKey> onRemoveFilter;
+  final VoidCallback onClearFilters;
+  final ValueChanged<CarSort> onSortChanged;
+  final VoidCallback onRetry;
+  final ValueChanged<int> onOpenCar;
+
+  @override
+  State<CarListScreen> createState() => _CarListScreenState();
+}
+
+class _CarListScreenState extends State<CarListScreen> {
+  late final TextEditingController _query;
+
+  @override
+  void initState() {
+    super.initState();
+    _query = TextEditingController(text: widget.state.query);
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final theme = Theme.of(context);
+    if (state.status == CarListStatus.failure) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          StateMessage(
+            icon: Icons.error_outline,
+            title: CatalogCopy.errorTitle,
+            description: CatalogCopy.errorDescription,
+            action: OutlinedButton.icon(
+              onPressed: widget.onRetry,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text(CatalogCopy.tryAgain),
+            ),
+          ),
+        ],
+      );
+    }
+    final loading = state.status == CarListStatus.loading;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        Text(
+          CatalogCopy.listTitle,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          loading
+              ? CatalogCopy.listLoading
+              : CatalogCopy.listCount(state.total),
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _query,
+          textInputAction: TextInputAction.search,
+          onSubmitted: widget.onQueryChanged,
+          decoration: InputDecoration(
+            hintText: CatalogProposedCopy.searchHint,
+            prefixIcon: const Icon(Icons.search),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: widget.onOpenFilters,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              const Icon(Icons.tune, size: 18),
+              const Text(CatalogCopy.filtersButton),
+              if (state.filters.isActive) const _ActiveBadge(),
+            ],
+          ),
+        ),
+        if (state.filters.isActive) ...[
+          const SizedBox(height: 12),
+          _ActiveFilters(
+            filters: state.filters,
+            onRemove: widget.onRemoveFilter,
+            onClear: widget.onClearFilters,
+          ),
+        ],
+        const SizedBox(height: 12),
+        if (!loading)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
+            children: [
+              Text(
+                CatalogCopy.showing(state.cars.length, state.total),
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              _SortMenu(value: state.sort, onChanged: widget.onSortChanged),
+            ],
+          ),
+        const SizedBox(height: 12),
+        if (loading)
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            const CarCardSkeleton(),
+          ]
+        else if (state.cars.isEmpty)
+          const StateMessage(
+            icon: Icons.grid_view_outlined,
+            title: CatalogCopy.emptyTitle,
+            description: CatalogCopy.emptyDescription,
+          )
+        else
+          for (var i = 0; i < state.cars.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            CarCard(
+              car: state.cars[i],
+              onTap: () => widget.onOpenCar(state.cars[i].id),
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+class _ActiveBadge extends StatelessWidget {
+  const _ActiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        CatalogCopy.filtersActive,
+        style: TextStyle(color: scheme.onPrimary, fontSize: 12),
+      ),
+    );
+  }
+}
+
+class _ActiveFilters extends StatelessWidget {
+  const _ActiveFilters({
+    required this.filters,
+    required this.onRemove,
+    required this.onClear,
+  });
+
+  final CarFilterSelection filters;
+  final ValueChanged<CarFilterKey> onRemove;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = filters.active;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final entry in active)
+          InputChip(
+            label: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${CatalogCopy.filterChipLabel(entry.key)}: ',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                  TextSpan(
+                    text: entry.value,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            deleteButtonTooltipMessage: CatalogCopy.removeFilter(entry.key),
+            onDeleted: () => onRemove(entry.key),
+          ),
+        if (active.length > 1)
+          TextButton(
+            onPressed: onClear,
+            child: const Text(CatalogCopy.clearAll),
+          ),
+      ],
+    );
+  }
+}
+
+class _SortMenu extends StatelessWidget {
+  const _SortMenu({required this.value, required this.onChanged});
+
+  final CarSort value;
+  final ValueChanged<CarSort> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<CarSort>(
+      tooltip: CatalogCopy.sortCars,
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        for (final sort in CarSort.values)
+          PopupMenuItem(
+            value: sort,
+            child: Text(
+              sort.label,
+              style: TextStyle(
+                fontWeight: sort == value ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+          ),
+      ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                value.label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    );
+  }
+}

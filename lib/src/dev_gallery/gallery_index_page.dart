@@ -18,17 +18,18 @@ class GalleryIndexPage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Auth screens preview',
+                  'Preview gallery',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Catalog F-02, rules AUT-01 to AUT-06, decisions D-02 and '
-                  'D-03. Screens live in lib/src/features/auth/presentation; '
-                  'this gallery is a preview wrapper with fixtures only, no '
-                  'network.',
+                  'S3 catalog and car detail (F-03, F-04, rules CAT-01 to '
+                  'CAT-05, decisions D-10 and D-11) are proposed and wait for '
+                  'approval; the S2 auth screens are implemented. Screens live '
+                  'in lib/src/features/*/presentation; this gallery is a '
+                  'preview wrapper with fixtures only, no network.',
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
@@ -48,11 +49,23 @@ class GalleryIndexPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
+                const _Section(title: 'Root decisions behind S3'),
+                for (final entry in rootDecisions.entries)
+                  ListTile(
+                    dense: true,
+                    title: Text(entry.key),
+                    subtitle: Text(entry.value),
+                  ),
+                const SizedBox(height: 16),
                 for (final screen in galleryScreens) _ScreenCard(screen),
                 const _BlockedCard(blockedResetPassword),
                 const SizedBox(height: 16),
                 const _Section(title: 'Open questions'),
                 for (final question in openQuestions) _QuestionTile(question),
+                const SizedBox(height: 16),
+                const _Section(title: 'Notes'),
+                for (final note in previewNotes)
+                  ListTile(dense: true, title: Text(note)),
                 const SizedBox(height: 16),
                 const _Section(title: 'Proposed microcopy'),
                 for (final entry in proposedMicrocopy.entries)
@@ -141,7 +154,10 @@ class _ScreenCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text('Status: proposed. Route: #${screen.route}'),
+            Text(
+              'Slice ${screen.slice}. Status: ${screen.status}. Route: '
+              '#${screen.route}',
+            ),
             const SizedBox(height: 4),
             Text('Decisions: ${screen.decisionRefs.join(', ')}'),
             const SizedBox(height: 12),
@@ -255,7 +271,7 @@ class _QuestionTile extends StatelessWidget {
       title: Text('${question.id}: ${question.question}'),
       subtitle: Text(
         'Recommended: ${question.recommended} '
-        'Blocks: ${question.blocks.join(', ')}',
+        'Blocks: ${question.blocks.isEmpty ? 'no built screen' : question.blocks.join(', ')}',
       ),
     );
   }

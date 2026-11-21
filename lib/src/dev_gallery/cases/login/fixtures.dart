@@ -122,6 +122,8 @@ final loginScreen = GalleryScreen(
       source: 'Presentation detail not fixed by a decision',
     ),
   ],
+  status: 'implemented',
+  slice: 'S2',
   notRendered: const [
     'Social sign-in buttons and divider (AUT-07 and F-10 are open)',
     'Back to Home link (no mobile home concept decided)',

@@ -28,6 +28,32 @@ Future<void> pumpPhoneState(
   await tester.pump();
 }
 
+Future<void> pumpPhoneWidget(
+  WidgetTester tester,
+  Widget child, {
+  double textScale = 1,
+  bool dark = false,
+  double height = 844,
+}) async {
+  tester.view.physicalSize = Size(390, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildAppTheme(),
+      darkTheme: buildAppDarkTheme(),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      builder: (context, c) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: c!,
+      ),
+      home: child,
+    ),
+  );
+  await tester.pump();
+}
+
 void defineStateRenderTests(
   GalleryScreen screen,
   Map<String, List<String>> expectedTexts,

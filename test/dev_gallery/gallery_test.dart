@@ -1,3 +1,6 @@
+import 'package:car_rental_mobile/src/dev_gallery/cases/car-detail/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/car-filters/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_app.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_catalog.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_shell.dart';
@@ -32,6 +35,52 @@ void main() {
     expect(find.textContaining('blocked on O-02'), findsOneWidget);
     expect(previewSha, 'unknown');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('index lists the S3 screens, D-10, D-11 and O-03 to O-05', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(1200, 900));
+    final scrollable = find.byType(Scrollable).first;
+    for (final text in [
+      'D-10',
+      'D-11',
+      'Car list',
+      'Car filters',
+      'Car detail',
+      'O-03: ',
+      'O-04: ',
+      'O-05: ',
+    ]) {
+      for (
+        var i = 0;
+        i < 40 && find.textContaining(text).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(scrollable, const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(find.textContaining(text), findsWidgets, reason: text);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every S3 state is selectable through the URL', (tester) async {
+    final router = await _pump(tester, const Size(1200, 900));
+    for (final screen in [carListScreen, carFiltersScreen, carDetailScreen]) {
+      for (final state in screen.states) {
+        router.go(screen.stateRoute(state.id));
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${screen.id}/${state.id}',
+        );
+      }
+    }
+    router.go('/car-detail?state=range-unavailable');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('are UNAVAILABLE'), findsOneWidget);
   });
 
   testWidgets('a state is selectable through the URL on a wide viewport', (
