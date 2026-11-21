@@ -1,5 +1,5 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_status.dart';
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 @immutable
 class CarDetail {
