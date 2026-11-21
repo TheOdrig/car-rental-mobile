@@ -13,6 +13,7 @@ import 'package:car_rental_mobile/src/features/catalog/application/car_list_cubi
 import 'package:car_rental_mobile/src/features/catalog/application/filter_options_cubit.dart';
 import 'package:car_rental_mobile/src/features/catalog/data/catalog_api.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_repository.dart';
+import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
 import 'package:car_rental_mobile/src/features/payments/data/payment_api.dart';
 import 'package:car_rental_mobile/src/features/payments/data/stripe_payment_sheet_gateway.dart';
 import 'package:car_rental_mobile/src/features/payments/domain/payment_repository.dart';
@@ -132,6 +133,19 @@ void registerPaymentDependencies(GetIt locator) {
     ..registerLazySingleton<PaymentSheetGateway>(
       () => const StripePaymentSheetGateway(),
     );
+  registerPaymentFactories(locator);
+}
+
+void registerPaymentFactories(GetIt locator) {
+  locator.registerFactoryParam<PayRentalCubit, int, void>(
+    (rentalId, _) => PayRentalCubit(
+      payments: locator<PaymentRepository>(),
+      rentals: locator<RentalRepository>(),
+      gateway: locator<PaymentSheetGateway>(),
+      changes: locator<RentalsChanges>(),
+      rentalId: rentalId,
+    ),
+  );
 }
 
 void registerRentalFactories(GetIt locator) {

@@ -21,9 +21,19 @@ void main() {
   });
 
   group('AppConfig pay flag (D-20)', () {
-    test('is off by default', () {
+    test('is on by default now that S5 exists', () {
       expect(
         AppConfig(apiBaseUri: Uri.parse('http://x.test')).payEnabled,
+        true,
+      );
+    });
+
+    test('the flag mechanism can still turn the entry off', () {
+      expect(
+        AppConfig(
+          apiBaseUri: Uri.parse('http://x.test'),
+          payEnabled: false,
+        ).payEnabled,
         false,
       );
     });

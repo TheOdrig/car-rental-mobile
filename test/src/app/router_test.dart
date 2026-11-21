@@ -21,18 +21,23 @@ import 'package:car_rental_mobile/src/features/catalog/application/car_list_cubi
 import 'package:car_rental_mobile/src/features/catalog/application/filter_options_cubit.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_repository.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
+import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
+import 'package:car_rental_mobile/src/features/payments/presentation/payments_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rentals_changes.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_repository.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_catalog_repository.dart';
+import '../../support/fake_payment_repository.dart';
+import '../../support/fake_payment_sheet_gateway.dart';
 import '../../support/fake_rental_repository.dart';
 
 class _FakeRepository implements AuthRepository {
@@ -73,6 +78,8 @@ void _registerFactories(
   SessionCubit session,
   CatalogRepository catalog,
   RentalRepository rentals,
+  FakePaymentRepository payments,
+  FakePaymentSheetGateway gateway,
 ) {
   sl
     ..registerSingleton<CatalogRepository>(catalog)
@@ -110,6 +117,17 @@ void _registerFactories(
     ..registerFactoryParam<RentalDetailCubit, int, void>(
       (id, _) => RentalDetailCubit(
         repository: rentals,
+        payments: payments,
+        changes: sl<RentalsChanges>(),
+        rentalId: id,
+        clock: () => DateTime.utc(2027, 3, 10, 12),
+      ),
+    )
+    ..registerFactoryParam<PayRentalCubit, int, void>(
+      (id, _) => PayRentalCubit(
+        payments: payments,
+        rentals: rentals,
+        gateway: gateway,
         changes: sl<RentalsChanges>(),
         rentalId: id,
         clock: () => DateTime.utc(2027, 3, 10, 12),
@@ -246,8 +264,24 @@ void main() {
       );
     });
 
+    test('PAY-01 a signed-out session is sent to login from the pay route', () {
+      expect(
+        resolveRedirect(const SessionState.signedOut(), _uri('/rentals/5/pay')),
+        '/login?from=%2Frentals%2F5%2Fpay',
+      );
+      expect(AppRoutes.isProtected('/rentals/5/pay'), isTrue);
+      expect(AppRoutes.isProtected('/rentals/0/pay'), isFalse);
+      expect(AppRoutes.isProtected('/rentals/5/pay/x'), isFalse);
+      expect(AppRoutes.rentalPay(5), '/rentals/5/pay');
+    });
+
     test('a signed-in session is never redirected from rental routes', () {
-      for (final path in ['/rentals', '/rentals/5', '/cars/5/request']) {
+      for (final path in [
+        '/rentals',
+        '/rentals/5',
+        '/rentals/5/pay',
+        '/cars/5/request',
+      ]) {
         expect(
           resolveRedirect(
             SessionState.signedIn(const UserProfile(username: 'jane')),
@@ -266,12 +300,16 @@ void main() {
     late GoRouter router;
     late FakeCatalogRepository catalog;
     late FakeRentalRepository rentals;
+    late FakePaymentRepository payments;
+    late FakePaymentSheetGateway gateway;
 
     setUp(() async {
       await sl.reset();
       signedOut = StreamController<void>.broadcast();
       catalog = FakeCatalogRepository();
       rentals = FakeRentalRepository();
+      payments = FakePaymentRepository();
+      gateway = FakePaymentSheetGateway();
     });
 
     tearDown(() async {
@@ -294,7 +332,14 @@ void main() {
         repository: repository,
         signedOut: signedOut.stream,
       );
-      _registerFactories(repository, session, catalog, rentals);
+      _registerFactories(
+        repository,
+        session,
+        catalog,
+        rentals,
+        payments,
+        gateway,
+      );
       router = buildRouter(session: session);
       await tester.pumpWidget(CarRentalApp(router: router, session: session));
       unawaited(session.restore());
@@ -936,6 +981,192 @@ void main() {
         expect(topLocation(router), AppRoutes.home);
         expect(find.text(CatalogCopy.listTitle), findsOneWidget);
       });
+    });
+
+    group('payments S5', () {
+      const jane = UserProfile(username: 'jane');
+
+      Future<void> openRentals(WidgetTester tester) async {
+        rentals.onMine = () async => [rentalConfirmedPayable];
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.pending);
+        payments.onIntent = (_) async => intentOf();
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(ShellCopy.rentalsTab));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets(
+        'F-07 Pay now on the detail opens the pay route and back returns',
+        (tester) async {
+          await openRentals(tester);
+          await tester.tap(find.text('CR-001041'));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041');
+
+          await reveal(tester, find.text(RentalsCopy.payNow));
+          await tester.tap(find.text(RentalsCopy.payNow));
+          await tester.pumpAndSettle();
+
+          expect(topLocation(router), '/rentals/1041/pay');
+          expect(find.text(PaymentsCopy.screenTitle), findsOneWidget);
+          expect(find.text(PaymentsCopy.pay(r'$356.00')), findsOneWidget);
+          expect(gateway.requests, isEmpty);
+
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041');
+        },
+      );
+
+      testWidgets('RNT-09 the list Pay Now opens the pay route over the list', (
+        tester,
+      ) async {
+        await openRentals(tester);
+
+        await tester.tap(find.text(RentalAction.pay.label));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), '/rentals/1041/pay');
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.rentals);
+        expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
+      });
+
+      testWidgets('D-20 the Pay entry is on by default', (tester) async {
+        await openRentals(tester);
+
+        expect(sl<AppConfig>().payEnabled, isTrue);
+        expect(find.text(RentalAction.pay.label), findsOneWidget);
+      });
+
+      testWidgets('D-23 a secured intent shows authorized without a sheet', (
+        tester,
+      ) async {
+        await openRentals(tester);
+        payments.onIntent = (_) async =>
+            intentOf(status: RentalPaymentStatus.authorized, key: null);
+
+        await tester.tap(find.text(RentalAction.pay.label));
+        await tester.pumpAndSettle();
+
+        expect(find.text(PaymentsCopy.authorizedTitle), findsOneWidget);
+        expect(find.text(PaymentsCopy.authorizedMessage), findsOneWidget);
+        expect(gateway.requests, isEmpty);
+      });
+
+      testWidgets(
+        'PAY-04 a completed sheet polls to authorized and View rental lands on the detail',
+        (tester) async {
+          await openRentals(tester);
+          await tester.tap(find.text(RentalAction.pay.label));
+          await tester.pumpAndSettle();
+          payments.onPayment = (_) async =>
+              summaryOf(RentalPaymentStatus.authorized);
+
+          await tester.tap(find.text(PaymentsCopy.pay(r'$356.00')));
+          await tester.pumpAndSettle();
+
+          expect(gateway.requests, hasLength(1));
+          expect(find.text(PaymentsCopy.authorizedTitle), findsOneWidget);
+
+          await tester.tap(find.text(PaymentsCopy.viewRental));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041');
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals);
+        },
+      );
+
+      testWidgets(
+        'the pay route is protected and returns over the detail after login',
+        (tester) async {
+          rentals.onRental = (_) async => rentalConfirmedPayable;
+          payments.onPayment = (_) async =>
+              summaryOf(RentalPaymentStatus.pending);
+          payments.onIntent = (_) async => intentOf();
+          await pumpApp(tester);
+          await tester.pumpAndSettle();
+
+          router.go(AppRoutes.rentalPay(1041));
+          await tester.pumpAndSettle();
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+          expect(payments.intentCalls, 0);
+
+          await logIn(tester);
+
+          expect(topLocation(router), '/rentals/1041/pay');
+          expect(find.text(PaymentsCopy.screenTitle), findsOneWidget);
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1041');
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals);
+        },
+      );
+
+      testWidgets('a pay route opened cold goes back to the detail', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.pending);
+        payments.onIntent = (_) async => intentOf();
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+
+        router.go(AppRoutes.rentalPay(1041));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), '/rentals/1041');
+      });
+
+      testWidgets('an invalid or overflowing id on the pay route falls back', (
+        tester,
+      ) async {
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+
+        for (final path in [
+          '/rentals/abc/pay',
+          '/rentals/0/pay',
+          '/rentals/007/pay',
+          '/rentals/99999999999999999999/pay',
+        ]) {
+          router.go(path);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: path);
+          expect(topLocation(router), AppRoutes.rentals, reason: path);
+        }
+        expect(payments.intentCalls, 0);
+      });
+
+      testWidgets(
+        'AUT-03 a forced sign-out on the pay route redirects to login',
+        (tester) async {
+          rentals.onRental = (_) async => rentalConfirmedPayable;
+          payments.onPayment = (_) async =>
+              summaryOf(RentalPaymentStatus.pending);
+          payments.onIntent = (_) async => intentOf();
+          await pumpApp(tester, restored: jane);
+          await tester.pumpAndSettle();
+          router.go(AppRoutes.rentalPay(1041));
+          await tester.pumpAndSettle();
+          expect(find.text(PaymentsCopy.screenTitle), findsOneWidget);
+
+          signedOut.add(null);
+          await tester.pumpAndSettle();
+
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+        },
+      );
     });
   });
 }

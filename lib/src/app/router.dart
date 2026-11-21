@@ -18,6 +18,8 @@ import 'package:car_rental_mobile/src/features/catalog/domain/calendar_dates.dar
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_detail_page.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_list_page.dart';
 import 'package:car_rental_mobile/src/features/home/presentation/account_placeholder.dart';
+import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
+import 'package:car_rental_mobile/src/features/payments/presentation/pay_rental_page.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
@@ -39,12 +41,13 @@ abstract final class AppRoutes {
   static const carDetailPattern = '/cars/:id';
   static const rentalRequestPattern = '/cars/:id/request';
   static const rentalDetailPattern = '/rentals/:id';
+  static const rentalPayPattern = '/rentals/:id/pay';
   static const fromParam = 'from';
 
   static const _authRoutes = {login, register, forgotPassword};
 
   static final _protected = RegExp(
-    r'^(/cars/[1-9][0-9]*/request|/rentals/[1-9][0-9]*)$',
+    r'^(/cars/[1-9][0-9]*/request|/rentals/[1-9][0-9]*(/pay)?)$',
   );
   static final _carId = RegExp(r'^[1-9][0-9]*$');
 
@@ -57,6 +60,8 @@ abstract final class AppRoutes {
   static bool isRentalId(String? value) => isCarId(value);
 
   static String rentalDetail(int id) => '/rentals/$id';
+
+  static String rentalPay(int id) => '/rentals/$id/pay';
 
   static bool isAuthRoute(String path) => _authRoutes.contains(path);
 
@@ -166,7 +171,9 @@ GoRouter buildRouter({required SessionCubit session}) {
                       onOpenCar: (id) => unawaited(
                         context.push<void>(AppRoutes.carDetail(id)),
                       ),
-                      onPay: (_) {},
+                      onPay: (rental) => unawaited(
+                        context.push<void>(AppRoutes.rentalPay(rental.id)),
+                      ),
                     ),
                   ),
                 ),
@@ -277,7 +284,31 @@ GoRouter buildRouter({required SessionCubit session}) {
               onBrowseCars: () => context.go(AppRoutes.home),
               onOpenCar: (carId) =>
                   unawaited(context.push<void>(AppRoutes.carDetail(carId))),
-              onPay: (_) {},
+              onPay: (rental) =>
+                  unawaited(context.push<void>(AppRoutes.rentalPay(rental.id))),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.rentalPayPattern,
+        redirect: (context, state) =>
+            AppRoutes.isRentalId(state.pathParameters['id'])
+            ? null
+            : AppRoutes.rentals,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '')!;
+          void viewRental() {
+            context.go(AppRoutes.rentals);
+            unawaited(context.push<void>(AppRoutes.rentalDetail(id)));
+          }
+
+          return BlocProvider<PayRentalCubit>(
+            create: (_) => sl<PayRentalCubit>(param1: id)..prepare(),
+            child: PayRentalPage(
+              onBack: () => context.canPop() ? context.pop() : viewRental(),
+              onViewRental: viewRental,
+              onMyRentals: () => context.go(AppRoutes.rentals),
             ),
           );
         },
@@ -382,6 +413,14 @@ void _returnToTarget(GoRouter router, String? from) {
   final path = Uri.parse(target).path;
   final request = RegExp(r'^/cars/([1-9][0-9]*)/request$').firstMatch(path);
   final detail = RegExp(r'^/cars/([1-9][0-9]*)$').firstMatch(path);
+  final pay = RegExp(r'^/rentals/([1-9][0-9]*)/pay$').firstMatch(path);
+  if (pay != null) {
+    final id = int.tryParse(pay.group(1)!);
+    router.go(AppRoutes.rentals);
+    if (id != null) unawaited(router.push<void>(AppRoutes.rentalDetail(id)));
+    unawaited(router.push<void>(target));
+    return;
+  }
   if (RegExp(r'^/rentals/[1-9][0-9]*$').hasMatch(path)) {
     router.go(AppRoutes.rentals);
     unawaited(router.push<void>(target));
