@@ -202,7 +202,7 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     if (state.phase != CarDetailPhase.ready || car == null) return;
     final from = dayOnly(start);
     final to = dayOnly(end);
-    if (to.isBefore(from) || from.isBefore(today)) return;
+    if (!to.isAfter(from) || from.isBefore(today)) return;
     if (to.isAfter(latestEnd(from))) return;
     final token = ++_rangeToken;
     emit(

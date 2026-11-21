@@ -183,6 +183,15 @@ void main() {
       },
     );
 
+    test('D-16 a same-day range is ignored because the end must be after the start', () async {
+      await loaded();
+
+      await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 12));
+
+      expect(cubit.state.startDate, isNull);
+      expect(repository.priceRequests, isEmpty);
+    });
+
     test('a past start or a reversed range is ignored', () async {
       await loaded();
 

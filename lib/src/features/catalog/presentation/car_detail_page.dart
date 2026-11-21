@@ -40,6 +40,7 @@ class CarDetailPage extends StatelessWidget {
       if (date.isBefore(first) || date.isAfter(last) || state.isBooked(date)) {
         return false;
       }
+      if (selectedStart != null && date == selectedStart) return false;
       if (selectedStart != null && date.isAfter(selectedStart)) {
         if (date.isAfter(cubit.latestEnd(selectedStart))) return false;
         final blocked = state.firstBookedAfter(selectedStart, last);
