@@ -14,6 +14,7 @@ enum CarDetailPhase { loading, ready, notFound, failure }
 enum PriceLoadPhase { none, loading, ready, failed }
 
 const calendarMonthsAhead = 3;
+const maxRentalDays = 30;
 
 final class CarDetailState {
   const CarDetailState({
@@ -27,6 +28,8 @@ final class CarDetailState {
     this.startRequired = false,
     this.endRequired = false,
     this.rangeUnavailable = false,
+    this.availabilityUnverified = false,
+    this.failedMonths = const {},
     this.pricePhase = PriceLoadPhase.none,
     this.price,
   });
@@ -41,6 +44,8 @@ final class CarDetailState {
   final bool startRequired;
   final bool endRequired;
   final bool rangeUnavailable;
+  final bool availabilityUnverified;
+  final Set<String> failedMonths;
   final PriceLoadPhase pricePhase;
   final PricePreview? price;
 
@@ -76,6 +81,8 @@ final class CarDetailState {
     bool? startRequired,
     bool? endRequired,
     bool? rangeUnavailable,
+    bool? availabilityUnverified,
+    Set<String>? failedMonths,
     PriceLoadPhase? pricePhase,
     PricePreview? price,
     bool clearPrice = false,
@@ -93,11 +100,16 @@ final class CarDetailState {
       startRequired: startRequired ?? this.startRequired,
       endRequired: endRequired ?? this.endRequired,
       rangeUnavailable: rangeUnavailable ?? this.rangeUnavailable,
+      availabilityUnverified:
+          availabilityUnverified ?? this.availabilityUnverified,
+      failedMonths: failedMonths ?? this.failedMonths,
       pricePhase: pricePhase ?? this.pricePhase,
       price: clearPrice ? null : price ?? this.price,
     );
   }
 }
+
+enum _RangeVerdict { free, booked, unverified }
 
 class CarDetailCubit extends Cubit<CarDetailState> {
   CarDetailCubit({
@@ -113,10 +125,17 @@ class CarDetailCubit extends Cubit<CarDetailState> {
   final Map<String, Future<AvailabilityCalendar?>> _inFlightMonths = {};
   int _rangeToken = 0;
   int _monthToken = 0;
+  String? _wantedMonth;
 
-  DateTime get today => dayOnly(_clock());
+  DateTime get today {
+    final now = _clock().toUtc();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   DateTime get firstSelectable => today;
+
+  DateTime latestEnd(DateTime start) =>
+      DateTime(start.year, start.month, start.day + maxRentalDays - 1);
 
   DateTime get lastSelectable {
     final now = today;
@@ -151,6 +170,7 @@ class CarDetailCubit extends Cubit<CarDetailState> {
         car: car,
         month: month,
         calendars: {month: ?calendar},
+        failedMonths: {if (calendar == null) month},
         similar: results[1]! as List<SimilarCar>,
       ),
     );
@@ -167,11 +187,13 @@ class CarDetailCubit extends Cubit<CarDetailState> {
       return;
     }
     final token = ++_monthToken;
+    _wantedMonth = month;
     if (!state.calendars.containsKey(month)) {
       await _loadMonth(month);
       if (isClosed || token != _monthToken) return;
       if (!state.calendars.containsKey(month)) return;
     }
+    _wantedMonth = null;
     emit(state.copyWith(month: month));
   }
 
@@ -181,6 +203,7 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     final from = dayOnly(start);
     final to = dayOnly(end);
     if (to.isBefore(from) || from.isBefore(today)) return;
+    if (to.isAfter(latestEnd(from))) return;
     final token = ++_rangeToken;
     emit(
       state.copyWith(
@@ -189,15 +212,18 @@ class CarDetailCubit extends Cubit<CarDetailState> {
         startRequired: false,
         endRequired: false,
         rangeUnavailable: false,
+        availabilityUnverified: false,
         pricePhase: PriceLoadPhase.none,
         clearPrice: true,
       ),
     );
-    await Future.wait([
-      for (final month in _monthsBetween(from, to)) _loadMonth(month),
-    ]);
+    final verdict = await _verifyRange(from, to);
     if (isClosed || token != _rangeToken) return;
-    if (_rangeHasBookedDay(from, to)) {
+    if (verdict == _RangeVerdict.unverified) {
+      emit(state.copyWith(availabilityUnverified: true));
+      return;
+    }
+    if (verdict == _RangeVerdict.booked) {
       emit(state.copyWith(rangeUnavailable: true));
       return;
     }
@@ -211,6 +237,15 @@ class CarDetailCubit extends Cubit<CarDetailState> {
       );
       if (isClosed || token != _rangeToken) return;
       emit(state.copyWith(pricePhase: PriceLoadPhase.ready, price: preview));
+    } on CatalogValidationFailure {
+      if (isClosed || token != _rangeToken) return;
+      emit(
+        state.copyWith(
+          rangeUnavailable: true,
+          pricePhase: PriceLoadPhase.none,
+          clearPrice: true,
+        ),
+      );
     } on Object {
       if (isClosed || token != _rangeToken) return;
       emit(
@@ -222,16 +257,57 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     }
   }
 
-  bool requestRental() {
-    final missingStart = state.startDate == null;
-    final missingEnd = state.endDate == null;
-    if (missingStart || missingEnd) {
+  Future<bool> requestRental() async {
+    final start = state.startDate;
+    final end = state.endDate;
+    final missingStart = start == null;
+    final missingEnd = end == null;
+    if (start == null || end == null) {
       emit(
         state.copyWith(startRequired: missingStart, endRequired: missingEnd),
       );
       return false;
     }
-    return !state.rangeUnavailable;
+    final verdict = await _verifyRange(start, end);
+    if (isClosed) return false;
+    switch (verdict) {
+      case _RangeVerdict.unverified:
+        emit(state.copyWith(availabilityUnverified: true));
+        return false;
+      case _RangeVerdict.booked:
+        emit(state.copyWith(rangeUnavailable: true));
+        return false;
+      case _RangeVerdict.free:
+        return !state.rangeUnavailable;
+    }
+  }
+
+  Future<void> retryCalendar() async {
+    final months = {...state.failedMonths};
+    if (months.isEmpty) return;
+    await Future.wait([for (final month in months) _loadMonth(month)]);
+    if (isClosed) return;
+    final wanted = _wantedMonth;
+    if (wanted != null && state.calendars.containsKey(wanted)) {
+      _wantedMonth = null;
+      emit(state.copyWith(month: wanted));
+    }
+    final start = state.startDate;
+    final end = state.endDate;
+    if (state.availabilityUnverified && start != null && end != null) {
+      await selectRange(start, end);
+    }
+  }
+
+  Future<_RangeVerdict> _verifyRange(DateTime from, DateTime to) async {
+    final months = _monthsBetween(from, to);
+    await Future.wait([for (final month in months) _loadMonth(month)]);
+    if (months.any((month) => !state.calendars.containsKey(month))) {
+      return _RangeVerdict.unverified;
+    }
+    return _rangeHasBookedDay(from, to)
+        ? _RangeVerdict.booked
+        : _RangeVerdict.free;
   }
 
   Future<AvailabilityCalendar?> _loadMonth(String month) {
@@ -244,10 +320,18 @@ class CarDetailCubit extends Cubit<CarDetailState> {
     try {
       final calendar = await _repository.calendar(carId, month);
       if (!isClosed && state.phase == CarDetailPhase.ready) {
-        emit(state.copyWith(calendars: {...state.calendars, month: calendar}));
+        emit(
+          state.copyWith(
+            calendars: {...state.calendars, month: calendar},
+            failedMonths: {...state.failedMonths}..remove(month),
+          ),
+        );
       }
       return calendar;
     } on Object {
+      if (!isClosed && state.phase == CarDetailPhase.ready) {
+        emit(state.copyWith(failedMonths: {...state.failedMonths, month}));
+      }
       return null;
     } finally {
       unawaited(_inFlightMonths.remove(month));

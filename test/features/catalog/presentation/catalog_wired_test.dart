@@ -336,7 +336,7 @@ void main() {
               create: (_) => CarDetailCubit(
                 repository: repository,
                 carId: 101,
-                clock: () => DateTime(2027, 3, 10),
+                clock: () => DateTime.utc(2027, 3, 10, 12),
               )..load(),
               child: CarDetailPage(
                 onBack: () => events.add('back'),
@@ -438,6 +438,22 @@ void main() {
       expect(find.text(CatalogCopy.loginToBook), findsOneWidget);
     });
 
+    testWidgets('reopening the picker with a chosen range does not assert', (
+      tester,
+    ) async {
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      await pickRange(tester, '12', '15');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mar 12, 2027').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DateRangePickerDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('CAT-04 booked days cannot end a range', (tester) async {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
@@ -534,6 +550,33 @@ void main() {
       expect(find.text(CatalogCopy.startDateRequired), findsOneWidget);
       expect(find.text(CatalogCopy.endDateRequired), findsOneWidget);
       expect(events, isEmpty);
+    });
+
+    testWidgets('a failed calendar month shows the retry in the section', (
+      tester,
+    ) async {
+      var down = true;
+      repository.onCalendar = (_, month) async {
+        if (down && month == '2027-03') throw Exception('down');
+        return monthCalendar(month);
+      };
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(CatalogCopy.availabilityTitle), findsOneWidget);
+      expect(find.text(CatalogCopy.calendarEmpty), findsOneWidget);
+
+      down = false;
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CarDetailPage),
+          matching: find.text(CatalogCopy.tryAgain),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('March 2027'), findsOneWidget);
+      expect(find.text(CatalogCopy.calendarEmpty), findsNothing);
     });
 
     testWidgets('month navigation loads the next month', (tester) async {

@@ -14,11 +14,13 @@ import 'package:car_rental_mobile/src/features/catalog/domain/similar_car.dart';
 import 'package:dio/dio.dart';
 
 const _publicStatus = 'AVAILABLE';
+const _isRelease = bool.fromEnvironment('dart.vm.product');
 
 class CatalogApi implements CatalogRepository {
-  CatalogApi({required this._dio});
+  CatalogApi({required this._dio, this.allowCleartextImages = !_isRelease});
 
   final Dio _dio;
+  final bool allowCleartextImages;
 
   @override
   Future<CarPage> searchCars(CarSearchQuery query) async {
@@ -45,7 +47,10 @@ class CatalogApi implements CatalogRepository {
       throw const CatalogUnknownFailure();
     }
     return CarPage(
-      cars: [for (final item in content) _summary(_asMap(item))],
+      cars: [
+        for (final item in content)
+          _summary(_asMap(item), allowCleartextImages),
+      ],
       page: page.toInt(),
       totalPages: totalPages.toInt(),
       totalElements: totalElements.toInt(),
@@ -82,7 +87,7 @@ class CatalogApi implements CatalogRepository {
       kilometer: _intOrNull(map['kilometer']),
       color: _string(map['color']),
       notes: _string(map['notes']),
-      imageUrl: _imageUrl(map['imageUrl']),
+      imageUrl: _imageUrl(map['imageUrl'], allowCleartextImages),
     );
   }
 
@@ -90,7 +95,9 @@ class CatalogApi implements CatalogRepository {
   Future<List<SimilarCar>> similarCars(int id) async {
     final data = await _get('/api/v1/cars/$id/similar');
     if (data is! List<dynamic>) throw const CatalogUnknownFailure();
-    return [for (final item in data) _similar(_asMap(item))];
+    return [
+      for (final item in data) _similar(_asMap(item), allowCleartextImages),
+    ];
   }
 
   @override
@@ -161,7 +168,7 @@ String _filterParam(CarFilterKey key) => switch (key) {
   CarFilterKey.fuelType => 'fuelType',
 };
 
-CarSummary _summary(Map<String, dynamic> map) {
+CarSummary _summary(Map<String, dynamic> map, bool cleartext) {
   return CarSummary(
     id: _int(map['id']),
     brand: _requiredString(map['brand']),
@@ -172,12 +179,12 @@ CarSummary _summary(Map<String, dynamic> map) {
     fuelType: _string(map['fuelType']),
     transmissionType: _string(map['transmissionType']),
     seats: _intOrNull(map['seats']),
-    imageUrl: _imageUrl(map['imageUrl']),
-    thumbnailUrl: _imageUrl(map['thumbnailUrl']),
+    imageUrl: _imageUrl(map['imageUrl'], cleartext),
+    thumbnailUrl: _imageUrl(map['thumbnailUrl'], cleartext),
   );
 }
 
-SimilarCar _similar(Map<String, dynamic> map) {
+SimilarCar _similar(Map<String, dynamic> map, bool cleartext) {
   return SimilarCar(
     id: _int(map['id']),
     brand: _requiredString(map['brand']),
@@ -187,7 +194,7 @@ SimilarCar _similar(Map<String, dynamic> map) {
     totalPrice: _double(map['totalPrice']),
     currency: _requiredString(map['currency']),
     bodyType: _string(map['bodyType']),
-    imageUrl: _imageUrl(map['imageUrl']),
+    imageUrl: _imageUrl(map['imageUrl'], cleartext),
     similarityReasons: _strings(map['similarityReasons']),
   );
 }
@@ -241,10 +248,12 @@ double _double(Object? value) {
 
 double _doubleOrZero(Object? value) => value is num ? value.toDouble() : 0;
 
-String? _imageUrl(Object? value) {
+String? _imageUrl(Object? value, bool cleartext) {
   final text = _string(value);
   if (text == null) return null;
   final uri = Uri.tryParse(text);
   if (uri == null || !uri.hasAuthority) return null;
-  return uri.scheme == 'https' || uri.scheme == 'http' ? text : null;
+  return uri.scheme == 'https' || (cleartext && uri.scheme == 'http')
+      ? text
+      : null;
 }

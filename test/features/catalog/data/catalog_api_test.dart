@@ -146,6 +146,32 @@ void main() {
       );
     });
 
+    test('cleartext image urls are dropped when not allowed', () async {
+      final adapter = FakeAdapter(
+        (_) async => jsonBody(200, {
+          'content': [_car(1, image: 'http://img.test/a.jpg')],
+          'page': 0,
+          'size': 12,
+          'totalElements': 1,
+          'totalPages': 1,
+        }),
+      );
+      final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
+        ..httpClientAdapter = adapter;
+
+      final page = await CatalogApi(
+        dio: dio,
+        allowCleartextImages: false,
+      ).searchCars(const CarSearchQuery());
+      final debug = await CatalogApi(
+        dio: dio,
+        allowCleartextImages: true,
+      ).searchCars(const CarSearchQuery());
+
+      expect(page.cars.single.imageUrl, isNull);
+      expect(debug.cars.single.imageUrl, 'http://img.test/a.jpg');
+    });
+
     test('non-http image urls are dropped', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
@@ -325,6 +351,21 @@ void main() {
       expect(
         await _failureOf(_api(adapter).car(404)),
         isA<CatalogNotFoundFailure>(),
+      );
+    });
+
+    test('400 is a validation failure', () async {
+      final adapter = FakeAdapter((_) async => problemBody(400, 'BAD_REQUEST'));
+
+      expect(
+        await _failureOf(
+          _api(adapter).pricePreview(
+            carId: 1,
+            start: DateTime(2027, 3, 1),
+            end: DateTime(2027, 3, 2),
+          ),
+        ),
+        isA<CatalogValidationFailure>(),
       );
     });
 

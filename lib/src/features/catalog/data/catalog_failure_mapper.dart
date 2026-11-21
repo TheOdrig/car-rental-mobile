@@ -24,6 +24,7 @@ CatalogFailure _mapResponse(Response<dynamic> response) {
   final data = response.data;
   final code = data is Map<String, dynamic> ? data['code'] : null;
   if (status == 404) return const CatalogNotFoundFailure();
+  if (status == 400) return const CatalogValidationFailure();
   return CatalogUnknownFailure(
     statusCode: status,
     code: code is String ? code : null,

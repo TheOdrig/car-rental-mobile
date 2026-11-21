@@ -34,30 +34,34 @@ class CarDetailPage extends StatelessWidget {
   Future<void> _pickRange(BuildContext context, CarDetailCubit cubit) async {
     final first = cubit.firstSelectable;
     final last = cubit.lastSelectable;
+    bool selectable(DateTime day, DateTime? selectedStart) {
+      final date = dayOnly(day);
+      final state = cubit.state;
+      if (date.isBefore(first) || date.isAfter(last) || state.isBooked(date)) {
+        return false;
+      }
+      if (selectedStart != null && date.isAfter(selectedStart)) {
+        if (date.isAfter(cubit.latestEnd(selectedStart))) return false;
+        final blocked = state.firstBookedAfter(selectedStart, last);
+        return blocked == null || date.isBefore(blocked);
+      }
+      return true;
+    }
+
     final start = cubit.state.startDate;
     final end = cubit.state.endDate;
     final hasRange =
         start != null &&
         end != null &&
-        !start.isBefore(first) &&
-        !end.isAfter(last);
+        selectable(start, null) &&
+        selectable(end, start);
     final picked = await showDateRangePicker(
       context: context,
       firstDate: first,
       lastDate: last,
       initialDateRange: hasRange ? DateTimeRange(start: start, end: end) : null,
-      selectableDayPredicate: (day, selectedStart, selectedEnd) {
-        final date = dayOnly(day);
-        final state = cubit.state;
-        if (state.isBooked(date)) return false;
-        if (selectedStart != null &&
-            selectedEnd == null &&
-            date.isAfter(selectedStart)) {
-          final blocked = state.firstBookedAfter(selectedStart, last);
-          return blocked == null || date.isBefore(blocked);
-        }
-        return true;
-      },
+      selectableDayPredicate: (day, selectedStart, selectedEnd) =>
+          selectable(day, selectedEnd == null ? selectedStart : null),
     );
     if (picked != null) unawaited(cubit.selectRange(picked.start, picked.end));
   }
@@ -87,7 +91,12 @@ class CarDetailPage extends StatelessWidget {
                 ? CatalogCopy.startDateRequired
                 : null,
             endError: state.endRequired ? CatalogCopy.endDateRequired : null,
-            rangeError: state.rangeUnavailable ? CatalogCopy.carBooked : null,
+            rangeError: state.rangeUnavailable
+                ? CatalogCopy.carBooked
+                : state.availabilityUnverified
+                ? CatalogCopy.calendarEmpty
+                : null,
+            calendarFailed: state.failedMonths.isNotEmpty,
             pricePhase: switch (state.pricePhase) {
               PriceLoadPhase.none => PricePhase.none,
               PriceLoadPhase.loading => PricePhase.loading,
@@ -105,8 +114,9 @@ class CarDetailPage extends StatelessWidget {
           onPickStart: () => unawaited(_pickRange(context, cubit)),
           onPickEnd: () => unawaited(_pickRange(context, cubit)),
           onLogin: onLogin,
-          onRequestRental: () {
-            if (!cubit.requestRental()) return;
+          onRetryCalendar: () => unawaited(cubit.retryCalendar()),
+          onRequestRental: () async {
+            if (!await cubit.requestRental()) return;
             final start = cubit.state.startDate;
             final end = cubit.state.endDate;
             if (start != null && end != null) {

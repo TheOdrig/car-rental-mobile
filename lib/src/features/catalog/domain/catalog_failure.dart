@@ -16,3 +16,7 @@ final class CatalogUnknownFailure extends CatalogFailure {
   final int? statusCode;
   final String? code;
 }
+
+final class CatalogValidationFailure extends CatalogFailure {
+  const CatalogValidationFailure();
+}

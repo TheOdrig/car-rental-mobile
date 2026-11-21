@@ -29,6 +29,7 @@ class CarDetailViewState {
     this.price,
     this.similar = const [],
     this.signedIn = false,
+    this.calendarFailed = false,
   });
 
   final DateTime today;
@@ -44,6 +45,7 @@ class CarDetailViewState {
   final PricePreview? price;
   final List<SimilarCar> similar;
   final bool signedIn;
+  final bool calendarFailed;
 }
 
 class CarDetailScreen extends StatelessWidget {
@@ -58,6 +60,7 @@ class CarDetailScreen extends StatelessWidget {
     required this.onLogin,
     required this.onRequestRental,
     required this.onOpenSimilar,
+    this.onRetryCalendar,
     super.key,
   });
 
@@ -71,6 +74,7 @@ class CarDetailScreen extends StatelessWidget {
   final VoidCallback onLogin;
   final VoidCallback onRequestRental;
   final ValueChanged<int> onOpenSimilar;
+  final VoidCallback? onRetryCalendar;
 
   @override
   Widget build(BuildContext context) {
@@ -217,16 +221,38 @@ class _ReadyBody extends StatelessWidget {
             ),
           ),
         ],
-        if (state.calendar != null) ...[
+        if (state.calendar != null || state.calendarFailed) ...[
           const SizedBox(height: 16),
           _SectionCard(
             title: CatalogCopy.availabilityTitle,
-            child: AvailabilityCalendarView(
-              calendar: state.calendar!,
-              today: state.today,
-              onMonthChange: screen.onMonthChange,
-              selectionStart: state.startDate,
-              selectionEnd: state.endDate,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.calendar != null)
+                  AvailabilityCalendarView(
+                    calendar: state.calendar!,
+                    today: state.today,
+                    onMonthChange: screen.onMonthChange,
+                    selectionStart: state.startDate,
+                    selectionEnd: state.endDate,
+                  ),
+                if (state.calendarFailed) ...[
+                  if (state.calendar != null) const SizedBox(height: 12),
+                  Text(
+                    CatalogCopy.calendarEmpty,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                  if (screen.onRetryCalendar != null)
+                    TextButton(
+                      onPressed: screen.onRetryCalendar,
+                      child: const Text(CatalogCopy.tryAgain),
+                    ),
+                ],
+              ],
             ),
           ),
         ],

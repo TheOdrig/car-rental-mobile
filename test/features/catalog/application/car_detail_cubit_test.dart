@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:car_rental_mobile/src/dev_gallery/catalog_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/catalog/application/car_detail_cubit.dart';
+import 'package:car_rental_mobile/src/features/catalog/domain/catalog_failure.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/price_preview.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,7 +27,7 @@ void main() {
     cubit = CarDetailCubit(
       repository: repository,
       carId: 101,
-      clock: () => DateTime(2027, 3, 10, 15, 30),
+      clock: () => DateTime.utc(2027, 3, 10, 12, 30),
     );
   });
 
@@ -165,7 +166,7 @@ void main() {
         expect(cubit.state.pricePhase, PriceLoadPhase.none);
         expect(cubit.state.price, isNull);
         expect(repository.priceRequests, isEmpty);
-        expect(cubit.requestRental(), isFalse);
+        expect(await cubit.requestRental(), isFalse);
       },
     );
 
@@ -274,7 +275,7 @@ void main() {
     test('missing dates are reported on both fields', () async {
       await loaded();
 
-      expect(cubit.requestRental(), isFalse);
+      expect(await cubit.requestRental(), isFalse);
 
       expect(cubit.state.startRequired, isTrue);
       expect(cubit.state.endRequired, isTrue);
@@ -282,13 +283,131 @@ void main() {
 
     test('a valid range passes and clears the errors', () async {
       await loaded();
-      cubit.requestRental();
+      await cubit.requestRental();
 
       await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 15));
 
       expect(cubit.state.startRequired, isFalse);
-      expect(cubit.requestRental(), isTrue);
+      expect(await cubit.requestRental(), isTrue);
     });
+  });
+
+  group('availability that cannot be verified', () {
+    test('CAT-04 a failed month is tracked and retried', () async {
+      var down = true;
+      repository.onCalendar = (_, month) async {
+        if (down && month == '2027-04') throw Exception('down');
+        return monthCalendar(month);
+      };
+      await loaded();
+      expect(cubit.state.failedMonths, {'2027-04'});
+
+      down = false;
+      await cubit.retryCalendar();
+
+      expect(cubit.state.failedMonths, isEmpty);
+      expect(cubit.state.calendars.containsKey('2027-04'), isTrue);
+    });
+
+    test(
+      'CAT-04 an unloaded range month blocks the price and the request',
+      () async {
+        var down = true;
+        repository.onCalendar = (_, month) async {
+          if (down && month == '2027-04') throw Exception('down');
+          return monthCalendar(month);
+        };
+        await loaded();
+
+        await cubit.selectRange(DateTime(2027, 3, 30), DateTime(2027, 4, 2));
+
+        expect(cubit.state.availabilityUnverified, isTrue);
+        expect(repository.priceRequests, isEmpty);
+        expect(await cubit.requestRental(), isFalse);
+
+        down = false;
+        await cubit.retryCalendar();
+
+        expect(cubit.state.availabilityUnverified, isFalse);
+        expect(cubit.state.pricePhase, PriceLoadPhase.ready);
+        expect(await cubit.requestRental(), isTrue);
+      },
+    );
+
+    test(
+      'CAT-04 picking dates in a month that failed earlier loads it first',
+      () async {
+        var down = true;
+        repository.onCalendar = (_, month) async {
+          if (down && month == '2027-05') throw Exception('down');
+          return monthCalendar(month, booked: month == '2027-05' ? {10} : {});
+        };
+        await loaded();
+        down = false;
+
+        await cubit.selectRange(DateTime(2027, 5, 9), DateTime(2027, 5, 11));
+
+        expect(cubit.state.rangeUnavailable, isTrue);
+        expect(repository.priceRequests, isEmpty);
+      },
+    );
+
+    test('a failed changeMonth keeps the month and shows the retry', () async {
+      var down = true;
+      repository.onCalendar = (_, month) async {
+        if (down && month == '2027-05') throw Exception('down');
+        return monthCalendar(month);
+      };
+      await loaded();
+
+      await cubit.changeMonth('2027-05');
+      expect(cubit.state.month, '2027-03');
+      expect(cubit.state.failedMonths, {'2027-05'});
+
+      down = false;
+      await cubit.retryCalendar();
+      expect(cubit.state.month, '2027-05');
+    });
+  });
+
+  group('date rules', () {
+    test('D-16 the first selectable day is today in UTC', () async {
+      final late = CarDetailCubit(
+        repository: repository,
+        carId: 101,
+        clock: () => DateTime.parse('2027-03-10T23:30:00-05:00'),
+      );
+      addTearDown(late.close);
+
+      expect(late.today, DateTime(2027, 3, 11));
+      expect(late.firstSelectable, DateTime(2027, 3, 11));
+    });
+
+    test('D-16 a range is at most 30 days inclusive', () async {
+      await loaded();
+
+      await cubit.selectRange(DateTime(2027, 4, 1), DateTime(2027, 5, 1));
+      expect(cubit.state.startDate, isNull);
+
+      await cubit.selectRange(DateTime(2027, 4, 1), DateTime(2027, 4, 30));
+      expect(cubit.state.endDate, DateTime(2027, 4, 30));
+      expect(cubit.latestEnd(DateTime(2027, 4, 1)), DateTime(2027, 4, 30));
+    });
+
+    test(
+      'D-16 a 400 from the preview is not answered with an estimate',
+      () async {
+        await loaded();
+        repository.onPrice = (_, _, _) =>
+            Future.error(const CatalogValidationFailure());
+
+        await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 15));
+
+        expect(cubit.state.rangeUnavailable, isTrue);
+        expect(cubit.state.price, isNull);
+        expect(cubit.state.pricePhase, PriceLoadPhase.none);
+      },
+    );
   });
 
   group('picker support', () {
