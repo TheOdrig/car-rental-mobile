@@ -31,6 +31,7 @@ class DamageDetailScreen extends StatelessWidget {
     required this.onRetry,
     required this.onDispute,
     required this.onOpenRental,
+    this.onOpenPhoto,
     super.key,
   });
 
@@ -40,6 +41,7 @@ class DamageDetailScreen extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onDispute;
   final ValueChanged<int> onOpenRental;
+  final ValueChanged<DamagePhoto>? onOpenPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +282,9 @@ class _Ready extends StatelessWidget {
                     DamagePhotoTile(
                       photo: photo,
                       imageBuilder: screen.imageBuilder,
+                      onTap: screen.onOpenPhoto == null
+                          ? null
+                          : () => screen.onOpenPhoto!(photo),
                     ),
                 ],
               ),

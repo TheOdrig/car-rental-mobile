@@ -108,28 +108,35 @@ class DamagePhotoTile extends StatelessWidget {
   const DamagePhotoTile({
     required this.photo,
     required this.imageBuilder,
+    this.onTap,
     super.key,
   });
 
   final DamagePhoto photo;
   final SecureImageBuilder imageBuilder;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: imageBuilder(context, photo.url, const SecureImagePlaceholders()),
+    );
     return AspectRatio(
       aspectRatio: 1,
       child: Semantics(
         image: true,
+        button: onTap != null,
         label: photo.fileName,
+        onTap: onTap,
         child: ExcludeSemantics(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: imageBuilder(
-              context,
-              photo.url,
-              const SecureImagePlaceholders(),
-            ),
-          ),
+          child: onTap == null
+              ? image
+              : GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTap,
+                  child: image,
+                ),
         ),
       ),
     );
