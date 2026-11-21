@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 @immutable
 final class ProfileDetails {
@@ -23,6 +23,17 @@ final class ProfileDetails {
   final bool? emailVerified;
 
   bool get hasAvatar => avatarUrl != null && avatarUrl!.trim().isNotEmpty;
+
+  ProfileDetails withAvatar(String? url) => ProfileDetails(
+    id: id,
+    username: username,
+    email: email,
+    firstName: firstName,
+    lastName: lastName,
+    phone: phone,
+    avatarUrl: url,
+    emailVerified: emailVerified,
+  );
 }
 
 const maxAvatarBytes = 5 * 1024 * 1024;

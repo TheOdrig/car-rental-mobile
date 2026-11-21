@@ -40,6 +40,9 @@ List<String> importViolations(String from, String import) {
   if (import.startsWith('package:flutter_stripe/') && _layer(from) != 'data') {
     found.add('flutter_stripe outside a data layer');
   }
+  if (import.startsWith('package:image_picker/') && _layer(from) != 'data') {
+    found.add('image_picker outside a data layer');
+  }
   if (from.startsWith('src/shared/') &&
       (_under(target, 'src/features') || _under(target, 'src/app'))) {
     found.add('shared imports a feature or app composition');
@@ -142,6 +145,27 @@ void main() {
         expect(
           importViolations(from, stripe),
           contains('flutter_stripe outside a data layer'),
+          reason: from,
+        );
+      }
+    });
+
+    test('image_picker is allowed in a data layer only', () {
+      const picker = 'package:image_picker/image_picker.dart';
+      expect(
+        importViolations('src/features/profile/data/picker.dart', picker),
+        isEmpty,
+      );
+      for (final from in [
+        'src/features/profile/domain/picker.dart',
+        'src/features/profile/application/cubit.dart',
+        'src/features/profile/presentation/page.dart',
+        'src/app/composition.dart',
+        'src/shared/theme/widget.dart',
+      ]) {
+        expect(
+          importViolations(from, picker),
+          contains('image_picker outside a data layer'),
           reason: from,
         );
       }

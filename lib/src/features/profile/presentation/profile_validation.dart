@@ -1,18 +1,29 @@
-import 'dart:convert';
-
 import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/profile_rules.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:flutter/foundation.dart';
 
-final _phonePattern = RegExp(r'^\+?[1-9]\d{6,14}$');
-final _phoneSeparators = RegExp(r'[\s\-().]');
+export 'package:car_rental_mobile/src/features/profile/domain/profile_rules.dart'
+    show maxNameLength, maxPasswordLength, minPasswordLength;
 
-const maxNameLength = 50;
-const maxPasswordLength = 72;
-const minPasswordLength = 8;
+String normalizePhone(String? value) => normalizePhoneNumber(value);
 
-String normalizePhone(String? value) =>
-    (value ?? '').replaceAll(_phoneSeparators, '');
+String? profileFieldIssueText(ProfileFieldIssue? issue) => switch (issue) {
+  ProfileFieldIssue.firstNameTooLong => ProfileCopy.firstNameTooLong,
+  ProfileFieldIssue.lastNameTooLong => ProfileCopy.lastNameTooLong,
+  ProfileFieldIssue.phoneInvalid => ProfileCopy.phoneInvalid,
+  null => null,
+};
+
+String? passwordIssueText(PasswordIssue? issue) => switch (issue) {
+  PasswordIssue.currentRequired => ProfileCopy.currentPasswordRequired,
+  PasswordIssue.newTooShort => ProfileCopy.newPasswordTooShort,
+  PasswordIssue.tooLong => ProfileCopy.passwordTooLong,
+  PasswordIssue.tooManyBytes => ProfileCopy.passwordTooManyBytes,
+  PasswordIssue.confirmRequired => ProfileCopy.confirmRequired,
+  PasswordIssue.mismatch => ProfileCopy.passwordsMismatch,
+  null => null,
+};
 
 @immutable
 class ProfileFormData {
@@ -50,17 +61,17 @@ class ProfileFormErrors {
 }
 
 ProfileFormErrors validateProfile(ProfileFormData form) {
-  final phone = form.phone;
+  final issues = checkProfile(
+    ProfileUpdate(
+      firstName: form.firstName,
+      lastName: form.lastName,
+      phone: form.phone,
+    ),
+  );
   return ProfileFormErrors(
-    firstName: form.firstName.trim().length > maxNameLength
-        ? ProfileCopy.firstNameTooLong
-        : null,
-    lastName: form.lastName.trim().length > maxNameLength
-        ? ProfileCopy.lastNameTooLong
-        : null,
-    phone: phone.isNotEmpty && !_phonePattern.hasMatch(normalizePhone(phone))
-        ? ProfileCopy.phoneInvalid
-        : null,
+    firstName: profileFieldIssueText(issues.firstName),
+    lastName: profileFieldIssueText(issues.lastName),
+    phone: profileFieldIssueText(issues.phone),
   );
 }
 
@@ -88,31 +99,16 @@ class PasswordFormErrors {
   bool get isEmpty => current == null && next == null && confirm == null;
 }
 
-String? _tooLong(String value) {
-  if (value.length > maxPasswordLength) return ProfileCopy.passwordTooLong;
-  if (utf8.encode(value).length > maxPasswordLength) {
-    return ProfileCopy.passwordTooManyBytes;
-  }
-  return null;
-}
-
 PasswordFormErrors validatePasswordChange(PasswordFormData form) {
-  final String? confirm;
-  if (form.confirm.isEmpty) {
-    confirm = ProfileCopy.confirmRequired;
-  } else if (form.next != form.confirm) {
-    confirm = ProfileCopy.passwordsMismatch;
-  } else {
-    confirm = null;
-  }
+  final issues = checkPasswordChange(
+    current: form.current,
+    next: form.next,
+    confirm: form.confirm,
+  );
   return PasswordFormErrors(
-    current: form.current.isEmpty
-        ? ProfileCopy.currentPasswordRequired
-        : _tooLong(form.current),
-    next: form.next.length < minPasswordLength
-        ? ProfileCopy.newPasswordTooShort
-        : _tooLong(form.next),
-    confirm: confirm,
+    current: passwordIssueText(issues.current),
+    next: passwordIssueText(issues.next),
+    confirm: passwordIssueText(issues.confirm),
   );
 }
 
@@ -158,7 +154,13 @@ String profileEmailLine(ProfileDetails profile) {
 }
 
 String? avatarFileProblem({required String mimeType, required int sizeBytes}) {
-  if (!avatarMimeTypes.contains(mimeType)) return ProfileCopy.avatarInvalidType;
-  if (sizeBytes > maxAvatarBytes) return ProfileCopy.avatarTooLarge;
-  return null;
+  return avatarProblemText(
+    checkAvatarFile(mimeType: mimeType, sizeBytes: sizeBytes),
+  );
 }
+
+String? avatarProblemText(AvatarProblem? problem) => switch (problem) {
+  AvatarProblem.invalidType => ProfileCopy.avatarInvalidType,
+  AvatarProblem.tooLarge => ProfileCopy.avatarTooLarge,
+  null => null,
+};

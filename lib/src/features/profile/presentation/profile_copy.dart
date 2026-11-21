@@ -14,6 +14,7 @@ abstract final class ProfileCopy {
   static const loadErrorFallback =
       'Failed to load profile data. Please try again.';
   static const tryAgain = 'Try Again';
+  static const unexpectedError = 'An unexpected error occurred';
 
   static const profilePicture = 'Profile picture';
   static const changePicture = 'Change profile picture';
