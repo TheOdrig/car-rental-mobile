@@ -1,9 +1,15 @@
+import 'package:car_rental_mobile/src/dev_gallery/cases/account/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-filters/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/change-password/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/damage-detail/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/damage-dispute/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/damage-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/forgot-password/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/login/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/pay-rental/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/profile-edit/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/register/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-cancel-confirmed/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail-payment/fixtures.dart';
@@ -30,6 +36,12 @@ final galleryScreens = <GalleryScreen>[
   payRentalScreen,
   rentalDetailPaymentScreen,
   rentalCancelConfirmedScreen,
+  accountScreen,
+  profileEditScreen,
+  changePasswordScreen,
+  damageListScreen,
+  damageDetailScreen,
+  damageDisputeScreen,
 ];
 
 const blockedResetPassword = BlockedScreen(
@@ -194,9 +206,126 @@ const openQuestions = <OpenQuestion>[
         'the payment card with the real outcome from GET /payment.',
     blocks: [],
   ),
+  OpenQuestion(
+    id: 'O-14',
+    question:
+        'How a user picks a profile photo (rule PRF-03). The web opens a '
+        'file chooser (JPEG, PNG, GIF or WebP, up to 5 MB) and shows a toast '
+        'for a refused file; a phone needs a photo picker and pubspec has no '
+        'picker package. Affects profile-edit.',
+    recommended:
+        'System photo picker only (a new dependency such as image_picker, '
+        'the owner decides it), type and 5 MB checked on the device with the '
+        'web messages before upload; no camera, crop or compression in v1.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-15',
+    question:
+        'Does change-password keep the Confirm New Password field (rule '
+        'PRF-02)? The web has it and checks it on the device; D-08 dropped '
+        'confirm-password for register only. Affects change-password.',
+    recommended:
+        'Keep it as on the web: the change is sensitive, each field already '
+        'has a show and hide toggle and the value is never sent.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-16',
+    question:
+        'What happens after a successful password change (rule PRF-02). The '
+        'API also revokes every refresh token of the account and the access '
+        'token lives 15 minutes (AUT-03), so the session ends by itself '
+        'within 15 minutes; the web only shows the success toast. Affects '
+        'change-password.',
+    recommended:
+        'Show the success note, then sign the user out and open Login so '
+        'the end of the session is not a surprise; the one line of copy for '
+        'that is decided with the owner. The preview shows the web success '
+        'message only.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-17',
+    question:
+        'Does the Account tab get a Payment Methods entry? The web page '
+        'settings/payment is an explanation, not a feature: cards are saved '
+        'by Stripe when you pay, nothing to add or manage, card details '
+        'never reach our servers, how to pay a confirmed rental (Pay now, '
+        'Pay again), a Go to my rentals button and a note that payments run '
+        'on Stripe in test mode. The API has no saved-card endpoints. Not '
+        'built.',
+    recommended:
+        'No entry in v1: the pay screen already carries the demo and '
+        'consent notices (PAY-04). Revisit only if saved cards ever exist.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-18',
+    question:
+        'How damage photos are shown (rule DMG-03). The web shows a grid of '
+        'thumbnails with no viewer and no download; tiles are small on a '
+        'phone. Affects damage-detail.',
+    recommended:
+        'Keep the two-column grid and add a full-screen viewer on tap with '
+        'pinch zoom, no download and no new dependency.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-19',
+    question:
+        'How the damage list loads (rule DMG-01). The API pages '
+        '/damages/me (default size 20, sort by reportedAt, createTime, '
+        'severity or status); the web shows numbered pages of 10. Affects '
+        'damage-list.',
+    recommended:
+        'As My Rentals (D-19): load every page at size 100, newest first '
+        '(reportedAt descending), one scrolling list without a paginator. '
+        'The preview shows no paging footer.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-20',
+    question:
+        'What the dispute screen does when the API refuses and after it '
+        'succeeds (rule DMG-02). A 400 DAMAGE_DISPUTE_ERROR says "Cannot '
+        'create dispute in current status: X" when the status moved on (the '
+        'web shows that API text under "Failed to submit dispute"); the web '
+        'closes its dialog and refetches after a 201. Affects '
+        'damage-dispute.',
+    recommended:
+        'On the 400 show the web title with the API message and read the '
+        'report again; on a 201 return to the detail, which reads the '
+        'report again and shows the dispute card with the web success '
+        'message. The preview shows a success state with a "Back to damage '
+        'report" button as the stand-in.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'DMG-03 and PRF-03',
+    question:
+        'How authenticated images load (avatars and damage photos under '
+        '/api/v1/files/ need a bearer header). Catalog rows PRF-03 and '
+        'DMG-03 are open decide-now (rules/open.md calls it O-03, a '
+        'different question from the O-03 above). Affects account, '
+        'profile-edit, damage-detail.',
+    recommended:
+        'Catalog default: load with an Authorization header from the '
+        'secure token behind one image seam. The S6 screens already take '
+        'that seam (SecureImageBuilder); the gallery fills it with local '
+        'placeholders, so nothing here depends on the answer.',
+    blocks: [],
+  ),
 ];
 
 const rootDecisions = <String, String>{
+  'D-08':
+      'Owner: register uses the API RegisterRequest fields only; no '
+      'confirm-password in v1 (whether change-password keeps its confirm '
+      'field is O-15).',
+  'D-21':
+      'Owner O-10: no Driver Details card on rental detail; account data '
+      'lives on the Account tab (the account screen).',
   'D-04':
       'Payments go through the Stripe PaymentSheet (flutter_stripe) on the '
       'existing PaymentIntent endpoint, test mode only. A real sheet needs '
@@ -283,9 +412,32 @@ const previewNotes = <String>[
   'The PaymentSheet opens over the Ready screen and is not rendered in this '
       'gallery. While it is open, the Ready screen stays behind it with the '
       'button disabled and "Processing...".',
+  'S6 fixtures are typed from contracts/backend/v1/openapi.json (UserDto, '
+      'ProfileUpdateRequest, PasswordChangeRequest, AvatarUploadResponse, '
+      'DamageReportDto, DamagePhotoDto, DamageDisputeRequest, '
+      'DamageDisputeResponse) with synthetic people, cars and amounts; no '
+      'network and no image picker. Damage statuses are REPORTED, '
+      'UNDER_ASSESSMENT, ASSESSED, CHARGED, DISPUTED and RESOLVED, and only '
+      'CHARGED can be disputed (API DamageStatus.canBeDisputed).',
+  'The account screen replaces account_placeholder.dart in this gallery '
+      'only; the app router is untouched and the guest prompt for the tab is '
+      'the car-list state Account tab, guest. Log out keeps its label and '
+      'callback.',
+  'Avatars and damage photos need bearer headers (DMG-03, PRF-03), so the '
+      'S6 screens receive an image builder and the gallery draws local '
+      'placeholders (a gradient and an icon) for loaded, loading and '
+      'failed images.',
+  'API facts behind the S6 states: PUT /users/me/profile replaces the three '
+      'fields (empty ones are cleared); the avatar limit is 5 MB of JPEG, '
+      'PNG, GIF or WebP; the password change revokes every refresh token '
+      '(O-16); a dispute needs a non-blank reason (the web only checks for '
+      'an empty one, the screen also rejects spaces).',
+  'The web settings/payment page is an explanation of how cards are '
+      'handled and has no card list; it is not built (O-17).',
 ];
 
 const proposedMicrocopy = <String, String>{
+  'Dispute damage charge, success button (DMG-02)': 'Back to damage report',
   'Car list search field hint (F-03)': 'Search cars',
   'Login, network or server error':
       'Something went wrong. Check your connection and try again.',

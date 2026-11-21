@@ -1,7 +1,13 @@
+import 'package:car_rental_mobile/src/dev_gallery/cases/account/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-filters/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/change-password/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/damage-detail/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/damage-dispute/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/damage-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/pay-rental/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/profile-edit/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-cancel-confirmed/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail-payment/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail/fixtures.dart';
@@ -146,6 +152,83 @@ void main() {
           reason: '${screen.id}/${state.id}',
         );
       }
+    }
+  });
+
+  testWidgets('index lists the S6 screens, D-21 and O-14 to O-20', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(1200, 900));
+    final scrollable = find.byType(Scrollable).first;
+    for (final text in [
+      'D-21',
+      'Account (signed in)',
+      'Change password',
+      'My damages',
+      'Damage report',
+      'Dispute damage charge',
+      'O-14: ',
+      'O-15: ',
+      'O-16: ',
+      'O-17: ',
+      'O-18: ',
+      'O-19: ',
+      'O-20: ',
+      'DMG-03 and PRF-03: ',
+      'Back to damage report',
+    ]) {
+      for (
+        var i = 0;
+        i < 200 && find.textContaining(text).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(scrollable, const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(find.textContaining(text), findsWidgets, reason: text);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every S6 state is selectable through the URL', (tester) async {
+    final router = await _pump(tester, const Size(1200, 900));
+    for (final screen in [
+      accountScreen,
+      profileEditScreen,
+      changePasswordScreen,
+      damageListScreen,
+      damageDetailScreen,
+      damageDisputeScreen,
+    ]) {
+      for (final state in screen.states) {
+        router.go(screen.stateRoute(state.id));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${screen.id}/${state.id}',
+        );
+      }
+    }
+  });
+
+  test('the S6 screens are proposed and cite their features', () {
+    for (final screen in [
+      accountScreen,
+      profileEditScreen,
+      changePasswordScreen,
+      damageListScreen,
+      damageDetailScreen,
+      damageDisputeScreen,
+    ]) {
+      expect(screen.status, 'proposed', reason: screen.id);
+      expect(screen.slice, 'S6', reason: screen.id);
+      expect(
+        screen.decisionRefs.any((ref) => ref == 'F-08' || ref == 'F-09'),
+        isTrue,
+        reason: screen.id,
+      );
     }
   });
 
