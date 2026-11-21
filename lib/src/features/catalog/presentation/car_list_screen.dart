@@ -1,4 +1,5 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_filters.dart';
+import 'package:car_rental_mobile/src/features/catalog/domain/car_sort.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_summary.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
@@ -6,12 +7,7 @@ import 'package:flutter/material.dart';
 
 enum CarListStatus { loading, ready, failure }
 
-enum CarSort {
-  recommended,
-  priceAsc,
-  priceDesc,
-  nameAsc;
-
+extension CarSortLabel on CarSort {
   String get label => switch (this) {
     CarSort.recommended => CatalogCopy.sortRecommended,
     CarSort.priceAsc => CatalogCopy.sortPriceAsc,
@@ -29,6 +25,8 @@ class CarListViewState {
     this.query = '',
     this.filters = const CarFilterSelection(),
     this.sort = CarSort.recommended,
+    this.loadingMore = false,
+    this.loadMoreFailed = false,
   });
 
   final CarListStatus status;
@@ -37,6 +35,8 @@ class CarListViewState {
   final String query;
   final CarFilterSelection filters;
   final CarSort sort;
+  final bool loadingMore;
+  final bool loadMoreFailed;
 }
 
 class CarListScreen extends StatefulWidget {
@@ -49,6 +49,8 @@ class CarListScreen extends StatefulWidget {
     required this.onSortChanged,
     required this.onRetry,
     required this.onOpenCar,
+    this.onLoadMore,
+    this.onRefresh,
     super.key,
   });
 
@@ -60,6 +62,8 @@ class CarListScreen extends StatefulWidget {
   final ValueChanged<CarSort> onSortChanged;
   final VoidCallback onRetry;
   final ValueChanged<int> onOpenCar;
+  final VoidCallback? onLoadMore;
+  final Future<void> Function()? onRefresh;
 
   @override
   State<CarListScreen> createState() => _CarListScreenState();
@@ -102,7 +106,10 @@ class _CarListScreenState extends State<CarListScreen> {
       );
     }
     final loading = state.status == CarListStatus.loading;
-    return ListView(
+    final list = ListView(
+      physics: widget.onRefresh == null
+          ? null
+          : const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Text(
@@ -122,6 +129,7 @@ class _CarListScreenState extends State<CarListScreen> {
         TextField(
           controller: _query,
           textInputAction: TextInputAction.search,
+          onChanged: widget.onQueryChanged,
           onSubmitted: widget.onQueryChanged,
           decoration: InputDecoration(
             hintText: CatalogProposedCopy.searchHint,
@@ -184,7 +192,39 @@ class _CarListScreenState extends State<CarListScreen> {
               onTap: () => widget.onOpenCar(state.cars[i].id),
             ),
           ],
+        if (!loading && state.loadingMore)
+          const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        if (!loading && state.loadMoreFailed && widget.onLoadMore != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Center(
+              child: OutlinedButton.icon(
+                onPressed: widget.onLoadMore,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text(CatalogCopy.tryAgain),
+              ),
+            ),
+          ),
       ],
+    );
+    final onLoadMore = widget.onLoadMore;
+    final onRefresh = widget.onRefresh;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (onLoadMore != null &&
+            !loading &&
+            !state.loadMoreFailed &&
+            notification.metrics.extentAfter < 600) {
+          onLoadMore();
+        }
+        return false;
+      },
+      child: onRefresh == null
+          ? list
+          : RefreshIndicator(onRefresh: onRefresh, child: list),
     );
   }
 }

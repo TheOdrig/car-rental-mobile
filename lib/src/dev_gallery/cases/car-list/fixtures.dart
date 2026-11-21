@@ -2,6 +2,7 @@ import 'package:car_rental_mobile/src/app/main_shell.dart';
 import 'package:car_rental_mobile/src/dev_gallery/catalog_fixture_data.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_models.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_filters.dart';
+import 'package:car_rental_mobile/src/features/catalog/domain/car_sort.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_list_screen.dart';
 import 'package:flutter/widgets.dart';
 

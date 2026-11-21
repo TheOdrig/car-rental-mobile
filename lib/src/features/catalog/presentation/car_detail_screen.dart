@@ -161,7 +161,8 @@ class _ReadyBody extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: CarImagePlaceholder(
+          child: CarImage(
+            url: car.imageUrl,
             label: '${car.brand} ${car.model} ${car.productionYear}',
             aspectRatio: 16 / 9,
           ),

@@ -90,7 +90,8 @@ class _SimilarCarCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                CarImagePlaceholder(
+                CarImage(
+                  url: car.imageUrl,
                   label: CatalogCopy.similarImageAlt(
                     car.brand,
                     car.model,

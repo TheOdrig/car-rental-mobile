@@ -39,6 +39,47 @@ class CarImagePlaceholder extends StatelessWidget {
   }
 }
 
+class CarImage extends StatelessWidget {
+  const CarImage({
+    required this.label,
+    this.url,
+    this.aspectRatio = 16 / 10,
+    super.key,
+  });
+
+  final String label;
+  final String? url;
+  final double aspectRatio;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = CarImagePlaceholder(
+      label: label,
+      aspectRatio: aspectRatio,
+    );
+    final source = url;
+    if (source == null || source.isEmpty) return placeholder;
+    return AspectRatio(
+      aspectRatio: aspectRatio,
+      child: Semantics(
+        label: label,
+        image: true,
+        child: ExcludeSemantics(
+          child: Image.network(
+            source,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            loadingBuilder: (context, child, progress) =>
+                progress == null ? child : placeholder,
+            errorBuilder: (context, error, stackTrace) => placeholder,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SkeletonBox extends StatelessWidget {
   const SkeletonBox({this.width, this.height = 16, super.key});
 
@@ -175,7 +216,8 @@ class CarCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CarImagePlaceholder(
+            CarImage(
+              url: car.thumbnailUrl ?? car.imageUrl,
               label: CatalogCopy.carImageAlt(
                 car.brand,
                 car.model,

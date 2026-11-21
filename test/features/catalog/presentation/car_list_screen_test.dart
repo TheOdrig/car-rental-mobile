@@ -2,6 +2,7 @@ import 'package:car_rental_mobile/src/app/main_shell.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_filters.dart';
+import 'package:car_rental_mobile/src/features/catalog/domain/car_sort.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_summary.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_list_screen.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
