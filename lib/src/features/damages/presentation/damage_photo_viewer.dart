@@ -38,6 +38,7 @@ class DamagePhotoViewer extends StatelessWidget {
           child: SizedBox.expand(
             child: SecureImageFit(
               fit: BoxFit.contain,
+              fullResolution: true,
               child: Builder(
                 builder: (context) => imageBuilder(
                   context,

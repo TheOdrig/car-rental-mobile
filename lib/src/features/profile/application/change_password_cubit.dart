@@ -29,11 +29,13 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
   ChangePasswordCubit({
     required this._repository,
     required this._signOut,
+    required this._sessionEpoch,
     this.successHold = const Duration(milliseconds: 1600),
   }) : super(const ChangePasswordState());
 
   final ProfileRepository _repository;
   final Future<void> Function() _signOut;
+  final int Function() _sessionEpoch;
   final Duration successHold;
 
   Future<void> submit({
@@ -73,7 +75,9 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
     }
     if (isClosed) return;
     emit(const ChangePasswordState(result: PasswordResult.succeeded));
+    final epoch = _sessionEpoch();
     await Future<void>.delayed(successHold);
+    if (_sessionEpoch() != epoch) return;
     await _signOut();
   }
 

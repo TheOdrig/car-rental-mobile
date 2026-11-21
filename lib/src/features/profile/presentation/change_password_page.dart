@@ -40,21 +40,26 @@ class ChangePasswordPage extends StatelessWidget {
     final cubit = context.read<ChangePasswordCubit>();
     return BlocBuilder<ChangePasswordCubit, ChangePasswordState>(
       builder: (context, state) {
-        return ChangePasswordScreen(
-          key: ValueKey(state.succeeded),
-          state: ChangePasswordViewState(
-            submitting: state.submitting,
-            currentError: passwordIssueText(state.issues.current),
-            newError: passwordIssueText(state.issues.next),
-            confirmError: passwordIssueText(state.issues.confirm),
-            note: passwordNoteOf(state),
-          ),
-          onBack: onBack,
-          onSubmit: (form) => unawaited(
-            cubit.submit(
-              current: form.current,
-              next: form.next,
-              confirm: form.confirm,
+        return PopScope(
+          canPop: !state.succeeded,
+          child: ChangePasswordScreen(
+            key: ValueKey(state.succeeded),
+            state: ChangePasswordViewState(
+              submitting: state.submitting,
+              currentError: passwordIssueText(state.issues.current),
+              newError: passwordIssueText(state.issues.next),
+              confirmError: passwordIssueText(state.issues.confirm),
+              note: passwordNoteOf(state),
+            ),
+            onBack: () {
+              if (!state.succeeded) onBack();
+            },
+            onSubmit: (form) => unawaited(
+              cubit.submit(
+                current: form.current,
+                next: form.next,
+                confirm: form.confirm,
+              ),
             ),
           ),
         );

@@ -92,6 +92,61 @@ void main() {
       expect(loader.loads, ['/api/v1/files/avatars/a.png']);
     });
 
+    testWidgets('tiles decode at the laid-out size, not full resolution', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 80,
+                height: 80,
+                child: SecureImageView(
+                  loader: loader,
+                  url: '/api/v1/files/avatars/a.png',
+                  placeholders: const SecureImagePlaceholders(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final provider = tester.widget<Image>(find.byType(Image)).image;
+      expect(provider, isA<ResizeImage>());
+      expect((provider as ResizeImage).width, 160);
+    });
+
+    testWidgets('the full-resolution scope decodes the original', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SecureImageFit(
+              fit: BoxFit.contain,
+              fullResolution: true,
+              child: SecureImageView(
+                loader: loader,
+                url: '/api/v1/files/damage-photos/a.png',
+                placeholders: const SecureImagePlaceholders(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Image>(find.byType(Image)).image,
+        isNot(isA<ResizeImage>()),
+      );
+    });
+
     testWidgets('shows the broken tile when the load fails', (tester) async {
       loader.onLoad = (_) => Future.error(StateError('401'));
       await tester.pumpWidget(
@@ -406,6 +461,7 @@ void main() {
       final cubit = ChangePasswordCubit(
         repository: repo,
         signOut: () async => signOuts++,
+        sessionEpoch: () => 0,
         successHold: Duration.zero,
       );
       await _pump(
@@ -459,6 +515,42 @@ void main() {
         }
       },
     );
+
+    testWidgets('D-29 Back is blocked while the success message is shown', (
+      tester,
+    ) async {
+      signOuts = 0;
+      var backs = 0;
+      final cubit = ChangePasswordCubit(
+        repository: repo,
+        signOut: () async => signOuts++,
+        sessionEpoch: () => 0,
+        successHold: const Duration(seconds: 5),
+      );
+      await _pump(
+        tester,
+        BlocProvider.value(
+          value: cubit,
+          child: ChangePasswordPage(onBack: () => backs++),
+        ),
+      );
+      await fill(tester, 'old-secret-1', 'new-secret-22', 'new-secret-22');
+      await tester.tap(find.text(ProfileCopy.updatePassword));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(ProfileCopy.passwordChangeSuccess), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      expect(backs, 0);
+      final pop =
+          tester.widgetList(find.byWidgetPredicate((w) => w is PopScope)).single
+              as PopScope;
+      expect(pop.canPop, isFalse);
+
+      await tester.pump(const Duration(seconds: 6));
+      expect(signOuts, 1);
+    });
 
     testWidgets('a wrong current password uses the approved title', (
       tester,

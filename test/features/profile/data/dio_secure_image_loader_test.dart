@@ -223,6 +223,58 @@ void main() {
       );
     });
 
+    test('a declared length over the cap fails the image', () async {
+      final h = _Harness(
+        authorizedHandler: (_) async => ResponseBody.fromBytes(
+          Uint8List.fromList([1, 2, 3]),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['image/png'],
+            Headers.contentLengthHeader: ['${maxImageBytes + 1}'],
+          },
+        ),
+      );
+
+      expect(
+        await _errorOf(h.loader.load('/api/v1/files/avatars/big.png')),
+        isA<SecureImageException>(),
+      );
+    });
+
+    test('a stream that runs past the cap fails the image', () async {
+      final chunk = Uint8List(4 * 1024 * 1024);
+      final h = _Harness(
+        authorizedHandler: (_) async => ResponseBody(
+          Stream.fromIterable([for (var i = 0; i < 6; i++) chunk]),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['image/png'],
+          },
+        ),
+      );
+
+      expect(
+        await _errorOf(h.loader.load('/api/v1/files/avatars/big.png')),
+        isA<SecureImageException>(),
+      );
+    });
+
+    test('an image exactly at the cap loads', () async {
+      final h = _Harness(
+        authorizedHandler: (_) async => ResponseBody.fromBytes(
+          Uint8List(maxImageBytes),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['image/png'],
+          },
+        ),
+      );
+
+      final bytes = await h.loader.load('/api/v1/files/avatars/ok.png');
+
+      expect(bytes.length, maxImageBytes);
+    });
+
     test('cleartext http is refused when it is not allowed', () async {
       final h = _Harness(
         authorizedHandler: (_) async => _image(200),

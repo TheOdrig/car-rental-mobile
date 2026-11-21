@@ -158,6 +158,7 @@ void _registerFactories(
       () => ChangePasswordCubit(
         repository: sl<ProfileRepository>(),
         signOut: session.logout,
+        sessionEpoch: () => 0,
         successHold: Duration.zero,
       ),
     )

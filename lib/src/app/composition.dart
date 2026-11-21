@@ -227,6 +227,7 @@ void registerProfileDependencies(GetIt locator) {
       () => ChangePasswordCubit(
         repository: locator<ProfileRepository>(),
         signOut: locator<SessionCubit>().logout,
+        sessionEpoch: () => locator<TokenStore>().epoch,
       ),
     );
 }

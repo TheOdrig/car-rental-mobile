@@ -97,7 +97,7 @@ PasswordIssues checkPasswordChange({
     confirmIssue = null;
   }
   return PasswordIssues(
-    current: current.isEmpty
+    current: current.trim().isEmpty
         ? PasswordIssue.currentRequired
         : _tooLong(current),
     next: next.length < minPasswordLength

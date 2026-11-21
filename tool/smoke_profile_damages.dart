@@ -175,16 +175,22 @@ String? _adminPassword() {
   final fromSeed = _webSeedPassword();
   if (fromSeed != null) return fromSeed;
   if (!stdin.hasTerminal) return null;
+  final echo = stdin.echoMode;
   try {
     stdout.write('Seed admin password (input hidden, not stored): ');
     stdin.echoMode = false;
     final line = stdin.readLineSync();
-    stdin.echoMode = true;
     stdout.writeln();
     return line == null || line.isEmpty ? null : line;
   } on StdinException {
     stdout.writeln();
     return null;
+  } finally {
+    try {
+      stdin.echoMode = echo;
+    } on StdinException {
+      stdout.write('');
+    }
   }
 }
 

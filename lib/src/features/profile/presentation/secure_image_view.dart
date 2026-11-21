@@ -5,17 +5,23 @@ import 'package:car_rental_mobile/src/features/profile/presentation/secure_image
 import 'package:flutter/material.dart';
 
 class SecureImageFit extends InheritedWidget {
-  const SecureImageFit({required this.fit, required super.child, super.key});
+  const SecureImageFit({
+    required this.fit,
+    required super.child,
+    this.fullResolution = false,
+    super.key,
+  });
 
   final BoxFit fit;
+  final bool fullResolution;
 
-  static BoxFit of(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<SecureImageFit>()?.fit ??
-        BoxFit.cover;
+  static SecureImageFit? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<SecureImageFit>();
   }
 
   @override
-  bool updateShouldNotify(SecureImageFit oldWidget) => fit != oldWidget.fit;
+  bool updateShouldNotify(SecureImageFit oldWidget) =>
+      fit != oldWidget.fit || fullResolution != oldWidget.fullResolution;
 }
 
 SecureImageBuilder secureImageBuilder(SecureImageLoader loader) {
@@ -52,21 +58,33 @@ class _SecureImageViewState extends State<SecureImageView> {
 
   @override
   Widget build(BuildContext context) {
-    final fit = SecureImageFit.of(context);
-    return FutureBuilder<Uint8List>(
-      future: _bytes,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return widget.placeholders.failed(context);
-        final data = snapshot.data;
-        if (data == null) return widget.placeholders.loading(context);
-        return Image.memory(
-          data,
-          fit: fit,
-          width: double.infinity,
-          height: double.infinity,
-          gaplessPlayback: true,
-          errorBuilder: (context, error, stack) =>
-              widget.placeholders.failed(context),
+    final scope = SecureImageFit.maybeOf(context);
+    final fit = scope?.fit ?? BoxFit.cover;
+    final full = scope?.fullResolution ?? false;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final cacheWidth = full || !width.isFinite
+            ? null
+            : (width * ratio).ceil().clamp(1, 4096);
+        return FutureBuilder<Uint8List>(
+          future: _bytes,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return widget.placeholders.failed(context);
+            final data = snapshot.data;
+            if (data == null) return widget.placeholders.loading(context);
+            return Image.memory(
+              data,
+              fit: fit,
+              width: double.infinity,
+              height: double.infinity,
+              cacheWidth: cacheWidth,
+              gaplessPlayback: true,
+              errorBuilder: (context, error, stack) =>
+                  widget.placeholders.failed(context),
+            );
+          },
         );
       },
     );

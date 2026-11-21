@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 const _isRelease = bool.fromEnvironment('dart.vm.product');
 const _filesPrefix = '/api/v1/files/';
+const maxImageBytes = 20 * 1024 * 1024;
 
 bool _sameOrigin(Uri a, Uri b) {
   return a.scheme == b.scheme && a.host == b.host && a.port == b.port;
@@ -36,22 +37,37 @@ class DioSecureImageLoader implements SecureImageLoader {
     final protected =
         _sameOrigin(uri, _apiBase) && uri.path.startsWith(_filesPrefix);
     final dio = protected ? _authorized : _plain;
+    final cancel = CancelToken();
     try {
-      final response = await dio.getUri<List<int>>(
+      final response = await dio.getUri<ResponseBody>(
         uri,
+        cancelToken: cancel,
         options: Options(
-          responseType: ResponseType.bytes,
+          responseType: ResponseType.stream,
           headers: const {'Accept': 'image/*'},
         ),
       );
+      final body = response.data;
       final type = response.headers.value(Headers.contentTypeHeader);
-      final data = response.data;
-      if (data == null ||
-          data.isEmpty ||
+      final declared = int.tryParse(
+        response.headers.value(Headers.contentLengthHeader) ?? '',
+      );
+      if (body == null ||
+          (declared != null && declared > maxImageBytes) ||
           (type != null && !type.toLowerCase().startsWith('image/'))) {
+        cancel.cancel();
         throw SecureImageException(response.statusCode);
       }
-      return data is Uint8List ? data : Uint8List.fromList(data);
+      final out = BytesBuilder(copy: false);
+      await for (final chunk in body.stream) {
+        out.add(chunk);
+        if (out.length > maxImageBytes) {
+          cancel.cancel();
+          throw SecureImageException(response.statusCode);
+        }
+      }
+      if (out.isEmpty) throw SecureImageException(response.statusCode);
+      return out.takeBytes();
     } on DioException catch (error) {
       throw SecureImageException(error.response?.statusCode);
     }

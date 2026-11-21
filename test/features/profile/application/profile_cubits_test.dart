@@ -315,15 +315,20 @@ void main() {
 
   group('PRF-02 ChangePasswordCubit', () {
     late int signOuts;
+    var epoch = 0;
 
     ChangePasswordCubit password({Duration hold = Duration.zero}) =>
         ChangePasswordCubit(
           repository: repo,
           signOut: () async => signOuts++,
+          sessionEpoch: () => epoch,
           successHold: hold,
         );
 
-    setUp(() => signOuts = 0);
+    setUp(() {
+      signOuts = 0;
+      epoch = 0;
+    });
 
     test(
       'D-28 a mismatch is blocked on the device and nothing is sent',
@@ -378,6 +383,52 @@ void main() {
         confirm: 'new-secret-22',
       );
       expect(repo.passwords, hasLength(1));
+    });
+
+    test(
+      'D-29 a session that changed during the hold is not signed out',
+      () async {
+        final c = password(hold: const Duration(milliseconds: 20));
+
+        final run = c.submit(
+          current: 'old-secret-1',
+          next: 'new-secret-22',
+          confirm: 'new-secret-22',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        epoch++;
+        await run;
+
+        expect(signOuts, 0);
+      },
+    );
+
+    test('D-29 a closed cubit still signs out an unchanged session', () async {
+      final c = password(hold: const Duration(milliseconds: 20));
+
+      final run = c.submit(
+        current: 'old-secret-1',
+        next: 'new-secret-22',
+        confirm: 'new-secret-22',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await c.close();
+      await run;
+
+      expect(signOuts, 1);
+    });
+
+    test('a blank current password counts as missing', () async {
+      final c = password();
+
+      await c.submit(
+        current: '   ',
+        next: 'new-secret-22',
+        confirm: 'new-secret-22',
+      );
+
+      expect(c.state.issues.current, PasswordIssue.currentRequired);
+      expect(repo.passwords, isEmpty);
     });
 
     test('the current password being wrong is its own result', () async {
