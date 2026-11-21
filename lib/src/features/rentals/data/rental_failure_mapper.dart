@@ -47,7 +47,7 @@ RentalFailure _mapResponse(
           int.tryParse(response.headers.value('retry-after') ?? ''),
     );
   }
-  if (afterSend && (status == 504 || status == 408)) {
+  if (afterSend && _gatewayOrTimeout(status)) {
     return const RentalUncertainFailure();
   }
   if (status == 404) return const RentalNotFoundFailure();
@@ -116,4 +116,11 @@ int? _retryFromDetails(Map<String, dynamic>? body) {
     if (value is num) return value.toInt();
   }
   return null;
+}
+
+bool _gatewayOrTimeout(int status) {
+  return status == 408 ||
+      status == 502 ||
+      status == 504 ||
+      (status >= 520 && status <= 524);
 }

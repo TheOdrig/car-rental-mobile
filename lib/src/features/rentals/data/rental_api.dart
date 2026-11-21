@@ -31,7 +31,11 @@ class RentalApi implements RentalRepository {
       ),
       afterSend: true,
     );
-    return parseRental(data, allowCleartextImages);
+    try {
+      return parseRental(data, allowCleartextImages);
+    } on RentalFailure {
+      throw const RentalUncertainFailure();
+    }
   }
 
   @override

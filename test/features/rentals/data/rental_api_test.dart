@@ -272,6 +272,34 @@ void main() {
       expect(adapter.requests, hasLength(1));
     });
 
+    for (final status in [408, 502, 520, 521, 522, 523, 524]) {
+      test('RNT-01 a $status answer after sending is uncertain', () async {
+        final adapter = FakeAdapter(_problem(status, 'PROXY'));
+
+        final failure = await _failureOf(_api(adapter).requestRental(_draft));
+
+        expect(failure, isA<RentalUncertainFailure>());
+      });
+    }
+
+    test('RNT-01 other 5xx answers stay certain', () async {
+      for (final status in [500, 501, 503]) {
+        final adapter = FakeAdapter(_problem(status, 'X'));
+
+        final failure = await _failureOf(_api(adapter).requestRental(_draft));
+
+        expect(failure, isA<RentalUnknownFailure>(), reason: '$status');
+      }
+    });
+
+    test('RNT-01 a 2xx that cannot be parsed is uncertain', () async {
+      final adapter = FakeAdapter((_) async => jsonBody(201, {'id': 'x'}));
+
+      final failure = await _failureOf(_api(adapter).requestRental(_draft));
+
+      expect(failure, isA<RentalUncertainFailure>());
+    });
+
     for (final type in [
       DioExceptionType.receiveTimeout,
       DioExceptionType.sendTimeout,
