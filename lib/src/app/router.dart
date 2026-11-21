@@ -7,6 +7,7 @@ import 'package:car_rental_mobile/src/features/auth/application/forgot_password_
 import 'package:car_rental_mobile/src/features/auth/application/login_cubit.dart';
 import 'package:car_rental_mobile/src/features/auth/application/register_cubit.dart';
 import 'package:car_rental_mobile/src/features/auth/application/session_cubit.dart';
+import 'package:car_rental_mobile/src/features/auth/domain/user_profile.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/forgot_password_page.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/login_page.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/register_page.dart';
@@ -17,9 +18,24 @@ import 'package:car_rental_mobile/src/features/catalog/application/filter_option
 import 'package:car_rental_mobile/src/features/catalog/domain/calendar_dates.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_detail_page.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_list_page.dart';
-import 'package:car_rental_mobile/src/features/home/presentation/account_placeholder.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damage_detail_cubit.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damage_dispute_cubit.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damage_list_cubit.dart';
+import 'package:car_rental_mobile/src/features/damages/presentation/damage_detail_page.dart';
+import 'package:car_rental_mobile/src/features/damages/presentation/damage_dispute_page.dart';
+import 'package:car_rental_mobile/src/features/damages/presentation/damage_list_page.dart';
 import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
 import 'package:car_rental_mobile/src/features/payments/presentation/pay_rental_page.dart';
+import 'package:car_rental_mobile/src/features/profile/application/account_cubit.dart';
+import 'package:car_rental_mobile/src/features/profile/application/change_password_cubit.dart';
+import 'package:car_rental_mobile/src/features/profile/application/profile_edit_cubit.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/secure_image_loader.dart';
+import 'package:car_rental_mobile/src/features/profile/presentation/account_page.dart';
+import 'package:car_rental_mobile/src/features/profile/presentation/change_password_page.dart';
+import 'package:car_rental_mobile/src/features/profile/presentation/profile_edit_page.dart';
+import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
+import 'package:car_rental_mobile/src/features/profile/presentation/secure_image_view.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
@@ -42,12 +58,18 @@ abstract final class AppRoutes {
   static const rentalRequestPattern = '/cars/:id/request';
   static const rentalDetailPattern = '/rentals/:id';
   static const rentalPayPattern = '/rentals/:id/pay';
+  static const profileEdit = '/account/profile';
+  static const security = '/account/security';
+  static const damages = '/account/damages';
+  static const damageDetailPattern = '/damages/:id';
+  static const damageDisputePattern = '/damages/:id/dispute';
   static const fromParam = 'from';
 
   static const _authRoutes = {login, register, forgotPassword};
 
   static final _protected = RegExp(
-    r'^(/cars/[1-9][0-9]*/request|/rentals/[1-9][0-9]*(/pay)?)$',
+    r'^(/cars/[1-9][0-9]*/request|/rentals/[1-9][0-9]*(/pay)?'
+    r'|/account/(profile|security|damages)|/damages/[1-9][0-9]*(/dispute)?)$',
   );
   static final _carId = RegExp(r'^[1-9][0-9]*$');
 
@@ -62,6 +84,10 @@ abstract final class AppRoutes {
   static String rentalDetail(int id) => '/rentals/$id';
 
   static String rentalPay(int id) => '/rentals/$id/pay';
+
+  static String damageDetail(int id) => '/damages/$id';
+
+  static String damageDispute(int id) => '/damages/$id/dispute';
 
   static bool isAuthRoute(String path) => _authRoutes.contains(path);
 
@@ -190,11 +216,24 @@ GoRouter buildRouter({required SessionCubit session}) {
                   return _TabGate(
                     title: ShellCopy.accountTab,
                     location: state.uri.toString(),
-                    signedIn: AccountPlaceholder(
-                      onLogout: () => unawaited(() async {
-                        await cubit.logout();
-                        router.go(AppRoutes.home);
-                      }()),
+                    signedIn: BlocProvider<AccountCubit>(
+                      create: (_) => sl<AccountCubit>(
+                        param1: _sessionDetails(cubit.state.profile),
+                      )..refresh(),
+                      child: AccountPage(
+                        imageBuilder: _imageBuilder(),
+                        onOpenProfile: () => unawaited(
+                          context.push<void>(AppRoutes.profileEdit),
+                        ),
+                        onOpenSecurity: () =>
+                            unawaited(context.push<void>(AppRoutes.security)),
+                        onOpenDamages: () =>
+                            unawaited(context.push<void>(AppRoutes.damages)),
+                        onLogout: () => unawaited(() async {
+                          await cubit.logout();
+                          router.go(AppRoutes.home);
+                        }()),
+                      ),
                     ),
                   );
                 },
@@ -327,6 +366,100 @@ GoRouter buildRouter({required SessionCubit session}) {
         },
       ),
       GoRoute(
+        path: AppRoutes.profileEdit,
+        builder: (context, state) => _SignedOutGuard(
+          location: state.uri.toString(),
+          child: BlocProvider<ProfileEditCubit>(
+            create: (_) => sl<ProfileEditCubit>()..load(),
+            child: ProfileEditPage(
+              imageBuilder: _imageBuilder(),
+              onBack: () => _backTo(context, AppRoutes.account),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.security,
+        builder: (context, state) => _SignedOutGuard(
+          location: AppRoutes.account,
+          child: BlocProvider<ChangePasswordCubit>(
+            create: (_) => sl<ChangePasswordCubit>(),
+            child: ChangePasswordPage(
+              onBack: () => _backTo(context, AppRoutes.account),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.damages,
+        builder: (context, state) => _SignedOutGuard(
+          location: state.uri.toString(),
+          child: BlocProvider<DamageListCubit>(
+            create: (_) => sl<DamageListCubit>()..load(),
+            child: DamageListPage(
+              onBack: () => _backTo(context, AppRoutes.account),
+              onOpenDamage: (id) =>
+                  unawaited(context.push<void>(AppRoutes.damageDetail(id))),
+              onDispute: (id) => unawaited(
+                context.push<void>(AppRoutes.damageDispute(id), extra: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.damageDetailPattern,
+        redirect: (context, state) =>
+            AppRoutes.isRentalId(state.pathParameters['id'])
+            ? null
+            : AppRoutes.damages,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '')!;
+          return _SignedOutGuard(
+            location: state.uri.toString(),
+            child: BlocProvider<DamageDetailCubit>(
+              create: (_) => sl<DamageDetailCubit>(param1: id)..load(),
+              child: DamageDetailPage(
+                imageBuilder: _imageBuilder(),
+                onBack: () => _backTo(context, AppRoutes.damages),
+                onDispute: () =>
+                    unawaited(context.push<void>(AppRoutes.damageDispute(id))),
+                onOpenRental: (rentalId) => unawaited(
+                  context.push<void>(AppRoutes.rentalDetail(rentalId)),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.damageDisputePattern,
+        redirect: (context, state) =>
+            AppRoutes.isRentalId(state.pathParameters['id'])
+            ? null
+            : AppRoutes.damages,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '')!;
+          final fromList = state.extra == true;
+          return _SignedOutGuard(
+            location: state.uri.toString(),
+            child: BlocProvider<DamageDisputeCubit>(
+              create: (_) => sl<DamageDisputeCubit>(param1: id),
+              child: DamageDisputePage(
+                onCancel: () => _backTo(context, AppRoutes.damageDetail(id)),
+                onDone: () {
+                  if (fromList) {
+                    context.pushReplacement(AppRoutes.damageDetail(id));
+                  } else {
+                    _backTo(context, AppRoutes.damageDetail(id));
+                  }
+                },
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoutes.login,
         builder: (context, state) {
           final from = state.uri.queryParameters[AppRoutes.fromParam];
@@ -378,6 +511,29 @@ GoRouter buildRouter({required SessionCubit session}) {
         },
       ),
     ],
+  );
+}
+
+void _backTo(BuildContext context, String fallback) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(fallback);
+  }
+}
+
+SecureImageBuilder _imageBuilder() =>
+    secureImageBuilder(sl<SecureImageLoader>());
+
+ProfileDetails _sessionDetails(UserProfile? profile) {
+  return ProfileDetails(
+    id: profile?.id ?? 0,
+    username: profile?.username ?? '',
+    email: profile?.email,
+    firstName: profile?.firstName,
+    lastName: profile?.lastName,
+    phone: profile?.phone,
+    emailVerified: profile?.emailVerified,
   );
 }
 
@@ -436,6 +592,25 @@ void _returnToTarget(GoRouter router, String? from) {
   }
   if (RegExp(r'^/rentals/[1-9][0-9]*$').hasMatch(path)) {
     router.go(AppRoutes.rentals);
+    unawaited(router.push<void>(target));
+    return;
+  }
+  final account = RegExp(r'^/account/(profile|security|damages)$')
+      .hasMatch(path);
+  final damage = RegExp(r'^/damages/([1-9][0-9]*)(/dispute)?$')
+      .firstMatch(path);
+  if (account) {
+    router.go(AppRoutes.account);
+    unawaited(router.push<void>(target));
+    return;
+  }
+  if (damage != null) {
+    final id = int.tryParse(damage.group(1)!);
+    router.go(AppRoutes.account);
+    unawaited(router.push<void>(AppRoutes.damages));
+    if (id != null && damage.group(2) != null) {
+      unawaited(router.push<void>(AppRoutes.damageDetail(id)));
+    }
     unawaited(router.push<void>(target));
     return;
   }

@@ -5,6 +5,7 @@ import 'package:car_rental_mobile/src/app/car_rental_app.dart';
 import 'package:car_rental_mobile/src/app/composition.dart';
 import 'package:car_rental_mobile/src/app/main_shell.dart';
 import 'package:car_rental_mobile/src/app/router.dart';
+import 'package:car_rental_mobile/src/dev_gallery/damage_fixture_data.dart';
 import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/auth/application/forgot_password_cubit.dart';
 import 'package:car_rental_mobile/src/features/auth/application/login_cubit.dart';
@@ -21,8 +22,24 @@ import 'package:car_rental_mobile/src/features/catalog/application/car_list_cubi
 import 'package:car_rental_mobile/src/features/catalog/application/filter_options_cubit.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_repository.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damage_detail_cubit.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damage_dispute_cubit.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damage_list_cubit.dart';
+import 'package:car_rental_mobile/src/features/damages/application/damages_changes.dart';
+import 'package:car_rental_mobile/src/features/damages/domain/damage_repository.dart';
+import 'package:car_rental_mobile/src/features/damages/presentation/damage_widgets.dart';
+import 'package:car_rental_mobile/src/features/damages/presentation/damages_copy.dart';
 import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
 import 'package:car_rental_mobile/src/features/payments/presentation/payments_copy.dart';
+import 'package:car_rental_mobile/src/features/profile/application/account_cubit.dart';
+import 'package:car_rental_mobile/src/features/profile/application/change_password_cubit.dart';
+import 'package:car_rental_mobile/src/features/profile/application/profile_changes.dart';
+import 'package:car_rental_mobile/src/features/profile/application/profile_edit_cubit.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/avatar_picker.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/profile_repository.dart';
+import 'package:car_rental_mobile/src/features/profile/domain/secure_image_loader.dart';
+import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
@@ -36,9 +53,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_catalog_repository.dart';
+import '../../support/fake_damage_repository.dart';
 import '../../support/fake_payment_repository.dart';
 import '../../support/fake_payment_sheet_gateway.dart';
+import '../../support/fake_profile_repository.dart';
 import '../../support/fake_rental_repository.dart';
+import '../../support/fake_secure_image_loader.dart';
 
 class _FakeRepository implements AuthRepository {
   _FakeRepository({this.restored});
@@ -105,6 +125,63 @@ void _registerFactories(
     )
     ..registerSingleton<AppConfig>(
       AppConfig(apiBaseUri: Uri.parse('http://api.test')),
+    )
+    ..registerSingleton<ProfileChanges>(ProfileChanges())
+    ..registerSingleton<ProfileRepository>(
+      FakeProfileRepository()
+        ..onProfile = () async => const ProfileDetails(
+          id: 7,
+          username: 'jane',
+          email: 'jane@example.com',
+          firstName: 'Jane',
+          lastName: 'Doe',
+          emailVerified: true,
+        ),
+    )
+    ..registerSingleton<AvatarPicker>(FakeAvatarPicker())
+    ..registerSingleton<SecureImageLoader>(FakeSecureImageLoader())
+    ..registerFactoryParam<AccountCubit, ProfileDetails, void>(
+      (initial, _) => AccountCubit(
+        initial: initial,
+        repository: sl<ProfileRepository>(),
+        changes: sl<ProfileChanges>(),
+      ),
+    )
+    ..registerFactory<ProfileEditCubit>(
+      () => ProfileEditCubit(
+        repository: sl<ProfileRepository>(),
+        picker: sl<AvatarPicker>(),
+        changes: sl<ProfileChanges>(),
+      ),
+    )
+    ..registerFactory<ChangePasswordCubit>(
+      () => ChangePasswordCubit(
+        repository: sl<ProfileRepository>(),
+        signOut: session.logout,
+        successHold: Duration.zero,
+      ),
+    )
+    ..registerSingleton<DamagesChanges>(DamagesChanges())
+    ..registerSingleton<DamageRepository>(FakeDamageRepository())
+    ..registerFactory<DamageListCubit>(
+      () => DamageListCubit(
+        repository: sl<DamageRepository>(),
+        changes: sl<DamagesChanges>(),
+      ),
+    )
+    ..registerFactoryParam<DamageDetailCubit, int, void>(
+      (id, _) => DamageDetailCubit(
+        repository: sl<DamageRepository>(),
+        changes: sl<DamagesChanges>(),
+        damageId: id,
+      ),
+    )
+    ..registerFactoryParam<DamageDisputeCubit, int, void>(
+      (id, _) => DamageDisputeCubit(
+        repository: sl<DamageRepository>(),
+        changes: sl<DamagesChanges>(),
+        damageId: id,
+      ),
     )
     ..registerSingleton<RentalsChanges>(RentalsChanges())
     ..registerFactory<RentalListCubit>(
@@ -294,6 +371,39 @@ void main() {
     });
   });
 
+  group('resolveRedirect profile and damages (S6)', () {
+    test('a signed-out session is sent to login from the new routes', () {
+      for (final location in const [
+        '/account/profile',
+        '/account/security',
+        '/account/damages',
+        '/damages/5',
+        '/damages/5/dispute',
+      ]) {
+        expect(
+          resolveRedirect(const SessionState.signedOut(), _uri(location)),
+          '/login?from=${Uri.encodeQueryComponent(location)}',
+          reason: location,
+        );
+      }
+    });
+
+    test('the Account tab and malformed ids are not protected routes', () {
+      for (final location in const [
+        '/account',
+        '/damages/abc',
+        '/damages/0',
+        '/account/other',
+      ]) {
+        expect(
+          resolveRedirect(const SessionState.signedOut(), _uri(location)),
+          isNull,
+          reason: location,
+        );
+      }
+    });
+  });
+
   group('app router', () {
     late SessionCubit session;
     late StreamController<void> signedOut;
@@ -429,7 +539,7 @@ void main() {
       await tester.tap(find.text(ShellCopy.accountTab));
       await tester.pumpAndSettle();
 
-      expect(find.text('jane'), findsOneWidget);
+      expect(find.text('@jane'), findsOneWidget);
       expect(find.text('Log out'), findsOneWidget);
     });
 
@@ -538,7 +648,7 @@ void main() {
       await tester.pumpAndSettle();
       await logIn(tester);
 
-      expect(find.text('jane'), findsOneWidget);
+      expect(find.text('@jane'), findsOneWidget);
     });
 
     testWidgets('a protected route sends a guest to login and returns', (
@@ -668,7 +778,7 @@ void main() {
       await tester.tap(find.text(AuthCopy.loginButton));
       await tester.pumpAndSettle();
       await logIn(tester);
-      expect(find.text('jane'), findsOneWidget);
+      expect(find.text('@jane'), findsOneWidget);
 
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
@@ -711,12 +821,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(ShellCopy.accountTab));
       await tester.pumpAndSettle();
-      expect(find.text('jane'), findsOneWidget);
+      expect(find.text('@jane'), findsOneWidget);
 
       signedOut.add(null);
       await tester.pumpAndSettle();
 
-      expect(find.text('jane'), findsNothing);
+      expect(find.text('@jane'), findsNothing);
       expect(find.text(AuthCopy.loginButton), findsOneWidget);
       expect(find.text(AuthCopy.loginTitle), findsNothing);
     });
@@ -1227,6 +1337,246 @@ void main() {
           expect(find.text(AuthCopy.loginTitle), findsOneWidget);
         },
       );
+    });
+
+    group('profile and damages S6', () {
+      const jane = UserProfile(username: 'jane');
+
+      FakeDamageRepository damagesRepo() =>
+          sl<DamageRepository>() as FakeDamageRepository;
+      FakeProfileRepository profilesRepo() =>
+          sl<ProfileRepository>() as FakeProfileRepository;
+
+      Future<void> openAccount(WidgetTester tester) async {
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(ShellCopy.accountTab));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> openDamageList(WidgetTester tester) async {
+        await openAccount(tester);
+        final repo = damagesRepo();
+        repo.onMine = () async => [damageCharged, damageDisputed];
+        repo.onDamage = (id) async => damageCharged;
+        await tester.tap(find.text(ProfileCopy.myDamages));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('PRF-01 the Account tab shows the approved account screen', (
+        tester,
+      ) async {
+        await openAccount(tester);
+
+        expect(find.text('Jane Doe'), findsOneWidget);
+        expect(find.text('jane@example.com'), findsOneWidget);
+        expect(find.text(ProfileCopy.personalInfo), findsOneWidget);
+        expect(find.text(ProfileCopy.security), findsOneWidget);
+        expect(find.text(ProfileCopy.myDamages), findsOneWidget);
+        expect(find.text(ProfileCopy.logOut), findsOneWidget);
+      });
+
+      testWidgets('PRF-01 Personal Info opens the profile and goes back', (
+        tester,
+      ) async {
+        await openAccount(tester);
+
+        await tester.tap(find.text(ProfileCopy.personalInfo));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), AppRoutes.profileEdit);
+        expect(find.text(ProfileCopy.profileTitle), findsOneWidget);
+        expect(find.text(ProfileCopy.personalInformation), findsOneWidget);
+        expect(profilesRepo().profileCalls, greaterThanOrEqualTo(2));
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.account);
+      });
+
+      testWidgets('PRF-02 Security opens change password and goes back', (
+        tester,
+      ) async {
+        await openAccount(tester);
+
+        await tester.tap(find.text(ProfileCopy.security).first);
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), AppRoutes.security);
+        expect(find.text(ProfileCopy.passwordTitle), findsOneWidget);
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.account);
+      });
+
+      testWidgets(
+        'PRF-02 D-29 a changed password shows the message and signs out to login',
+        (tester) async {
+          await openAccount(tester);
+          await tester.tap(find.text(ProfileCopy.security).first);
+          await tester.pumpAndSettle();
+          final fields = find.byType(TextField);
+          await tester.enterText(fields.at(0), 'old-secret-1');
+          await tester.enterText(fields.at(1), 'new-secret-22');
+          await tester.enterText(fields.at(2), 'new-secret-22');
+
+          await tester.tap(find.text(ProfileCopy.updatePassword));
+          await tester.pump();
+          await tester.pump();
+
+          expect(profilesRepo().passwords.single, (
+            'old-secret-1',
+            'new-secret-22',
+          ));
+          await tester.pumpAndSettle();
+
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+          expect(Uri.parse(topLocation(router)).path, AppRoutes.login);
+          expect(
+            router
+                .routerDelegate
+                .currentConfiguration
+                .uri
+                .queryParameters[AppRoutes.fromParam],
+            AppRoutes.account,
+          );
+        },
+      );
+
+      testWidgets('DMG-01 My Damages lists the reports from the API', (
+        tester,
+      ) async {
+        await openDamageList(tester);
+
+        expect(topLocation(router), AppRoutes.damages);
+        expect(find.text(DamagesCopy.listTitle), findsOneWidget);
+        expect(find.text('Toyota Corolla (34 ABC 101)'), findsOneWidget);
+        expect(damagesRepo().mineCalls, 1);
+      });
+
+      testWidgets('DMG-02 a list card opens the dispute and the report', (
+        tester,
+      ) async {
+        await openDamageList(tester);
+
+        await tester.tap(find.text(DamagesCopy.disputeCharge));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damageDispute(2201));
+        expect(find.text(DamagesCopy.disputeScreenTitle), findsOneWidget);
+
+        final repo = damagesRepo();
+        var status = damageCharged;
+        repo.onDamage = (_) async => status;
+        repo.onDispute = (id, reason, comments) async {
+          status = damageDisputed;
+        };
+        await tester.enterText(
+          find.byType(TextField).first,
+          'The tire was already worn.',
+        );
+        await tester.tap(find.text(DamagesCopy.submit));
+        await tester.pumpAndSettle();
+
+        expect(repo.disputes.single.$1, 2201);
+        expect(find.text(DamagesCopy.disputeSubmitted), findsOneWidget);
+
+        await tester.tap(find.text(DamagesProposedCopy.backToReport));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), AppRoutes.damageDetail(2201));
+        await reveal(tester, find.text(DamagesCopy.disputeOpenTitle));
+        expect(find.text(DamagesCopy.disputeOpenTitle), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damages);
+      });
+
+      testWidgets('DMG-01 a damage opens, shows its photos and the viewer', (
+        tester,
+      ) async {
+        await openDamageList(tester);
+
+        await tester.tap(find.text('Toyota Corolla (34 ABC 101)'));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damageDetail(2201));
+        expect(find.text(DamagesCopy.disputeCharge), findsOneWidget);
+
+        await tester.drag(find.byType(ListView), const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(DamagePhotoTile).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(InteractiveViewer), findsOneWidget);
+
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(InteractiveViewer), findsNothing);
+      });
+
+      testWidgets('DMG-02 the dispute opened from a report goes back to it', (
+        tester,
+      ) async {
+        await openDamageList(tester);
+        await tester.tap(find.text('Toyota Corolla (34 ABC 101)'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(DamagesCopy.disputeCharge));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damageDispute(2201));
+
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damageDetail(2201));
+      });
+
+      testWidgets(
+        'AUT-03 a forced sign-out on a damage goes to login and back',
+        (tester) async {
+          await openDamageList(tester);
+          await tester.tap(find.text('Toyota Corolla (34 ABC 101)'));
+          await tester.pumpAndSettle();
+
+          signedOut.add(null);
+          await tester.pumpAndSettle();
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+
+          await logIn(tester);
+
+          expect(topLocation(router), AppRoutes.damageDetail(2201));
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.damages);
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.account);
+        },
+      );
+
+      testWidgets('an invalid damage id falls back to the damage list', (
+        tester,
+      ) async {
+        await openDamageList(tester);
+
+        router.go('/damages/abc');
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damages);
+
+        router.go('/damages/0/dispute');
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damages);
+      });
+
+      testWidgets('a signed-out guest is sent to login from the new routes', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        await tester.pumpAndSettle();
+
+        router.go(AppRoutes.profileEdit);
+        await tester.pumpAndSettle();
+
+        expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+      });
     });
   });
 }
