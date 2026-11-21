@@ -48,7 +48,11 @@ abstract final class AppRoutes {
   );
   static final _carId = RegExp(r'^[1-9][0-9]*$');
 
-  static bool isCarId(String? value) => value != null && _carId.hasMatch(value);
+  static bool isCarId(String? value) {
+    return value != null &&
+        _carId.hasMatch(value) &&
+        int.tryParse(value) != null;
+  }
 
   static bool isRentalId(String? value) => isCarId(value);
 
@@ -199,7 +203,7 @@ GoRouter buildRouter({required SessionCubit session}) {
             ? null
             : AppRoutes.home,
         builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
+          final id = int.tryParse(state.pathParameters['id'] ?? '')!;
           return BlocProvider<CarDetailCubit>(
             create: (_) => sl<CarDetailCubit>(param1: id)..load(),
             child: CarDetailPage(
@@ -229,7 +233,7 @@ GoRouter buildRouter({required SessionCubit session}) {
             ? null
             : AppRoutes.home,
         builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
+          final id = int.tryParse(state.pathParameters['id'] ?? '')!;
           final args = RentalRequestArgs(
             carId: id,
             start: parseApiDate(state.uri.queryParameters['start']),
@@ -261,7 +265,7 @@ GoRouter buildRouter({required SessionCubit session}) {
             ? null
             : AppRoutes.rentals,
         builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
+          final id = int.tryParse(state.pathParameters['id'] ?? '')!;
           return BlocProvider<RentalDetailCubit>(
             create: (_) => sl<RentalDetailCubit>(param1: id)..load(),
             child: RentalDetailPage(
@@ -389,7 +393,8 @@ void _returnToTarget(GoRouter router, String? from) {
   }
   router.go(AppRoutes.home);
   if (request != null) {
-    final id = int.parse(request.group(1)!);
+    final id = int.tryParse(request.group(1)!);
+    if (id == null) return;
     unawaited(router.push<void>(AppRoutes.carDetail(id)));
   }
   unawaited(router.push<void>(target));

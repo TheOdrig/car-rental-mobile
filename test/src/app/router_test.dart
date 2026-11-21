@@ -806,6 +806,28 @@ void main() {
         },
       );
 
+      testWidgets('an id that overflows int64 falls back instead of crashing', (
+        tester,
+      ) async {
+        await pumpApp(tester, restored: const UserProfile(username: 'jane'));
+        await tester.pumpAndSettle();
+        const huge = '99999999999999999999';
+
+        router.go('/cars/$huge');
+        await tester.pumpAndSettle();
+        expect(find.text(CatalogCopy.listTitle), findsOneWidget);
+
+        router.go('/cars/$huge/request');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(topLocation(router), isNot(contains(huge)));
+
+        router.go('/rentals/$huge');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(topLocation(router), AppRoutes.rentals);
+      });
+
       testWidgets('an invalid rental id falls back to the Rentals tab', (
         tester,
       ) async {
