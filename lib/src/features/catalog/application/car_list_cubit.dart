@@ -72,6 +72,7 @@ class CarListCubit extends Cubit<CarListState> {
   final Duration searchDebounce;
   Timer? _debounce;
   int _generation = 0;
+  int _reloadsInFlight = 0;
 
   Future<void> load() => _reload();
 
@@ -79,7 +80,10 @@ class CarListCubit extends Cubit<CarListState> {
 
   void setQuery(String text) {
     if (text == state.query) return;
-    emit(state.copyWith(query: text));
+    _generation++;
+    emit(
+      state.copyWith(query: text, loadingMore: false, loadMoreFailed: false),
+    );
     _debounce?.cancel();
     _debounce = Timer(searchDebounce, () => unawaited(_reload()));
   }
@@ -105,7 +109,9 @@ class CarListCubit extends Cubit<CarListState> {
   Future<void> loadMore() async {
     if (state.phase != CarListPhase.ready ||
         !state.hasMore ||
-        state.loadingMore) {
+        state.loadingMore ||
+        _reloadsInFlight > 0 ||
+        (_debounce?.isActive ?? false)) {
       return;
     }
     final generation = _generation;
@@ -135,6 +141,7 @@ class CarListCubit extends Cubit<CarListState> {
 
   Future<void> _reload({bool silent = false}) async {
     final generation = ++_generation;
+    _reloadsInFlight++;
     if (!silent) {
       emit(
         state.copyWith(
@@ -151,6 +158,8 @@ class CarListCubit extends Cubit<CarListState> {
     } on Object {
       if (isClosed || generation != _generation) return;
       if (!silent) emit(state.copyWith(phase: CarListPhase.failure));
+    } finally {
+      _reloadsInFlight--;
     }
   }
 

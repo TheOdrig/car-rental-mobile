@@ -192,6 +192,52 @@ void main() {
       },
     );
 
+    test('a new query drops an in-flight next page', () async {
+      final gate = Completer<CarPage>();
+      repository.onSearch = (query) {
+        if (query.page == 1) return gate.future;
+        return Future.value(
+          pageOf([carNumber(query.searchTerm.isEmpty ? 1 : 7)], totalPages: 2),
+        );
+      };
+      await cubit.load();
+      final more = cubit.loadMore();
+
+      cubit.setQuery('x');
+      expect(cubit.state.loadingMore, isFalse);
+      gate.complete(pageOf([carNumber(2)], page: 1, totalPages: 2));
+      await more;
+      await _pastDebounce();
+
+      expect(cubit.state.cars.map((c) => c.id), [7]);
+    });
+
+    test(
+      'loadMore waits while a reload or a pending search is running',
+      () async {
+        final gate = Completer<CarPage>();
+        repository.onSearch = (query) {
+          if (query.sort == CarSort.priceAsc) return gate.future;
+          return Future.value(pageOf([carNumber(1)], totalPages: 2));
+        };
+        await cubit.load();
+        repository.searches.clear();
+
+        final reload = cubit.setSort(CarSort.priceAsc);
+        await cubit.loadMore();
+        expect(repository.searches, hasLength(1));
+        gate.complete(pageOf([carNumber(2)], totalPages: 2));
+        await reload;
+
+        repository.searches.clear();
+        cubit.setQuery('abc');
+        await cubit.loadMore();
+        expect(repository.searches, isEmpty);
+        await _pastDebounce();
+        expect(repository.searches, hasLength(1));
+      },
+    );
+
     test('CAT-02 filters and sort reload from page 0', () async {
       await cubit.load();
       repository.searches.clear();
