@@ -95,7 +95,28 @@ class RentalDetailCubit extends Cubit<RentalDetailState> {
     RentalFailure? failure;
     Rental? updated;
     try {
+      final fresh = await _repository.rental(rentalId);
+      if (!canCancelFromApp(fresh.status)) {
+        if (isClosed) return;
+        emit(
+          RentalDetailState(
+            phase: RentalDetailPhase.ready,
+            rental: fresh,
+            cancel: RentalCancelState(
+              rental: fresh,
+              step: RentalCancelStep.failed,
+              failure: const RentalCancelNotAllowedFailure(),
+            ),
+          ),
+        );
+        _changes.notify();
+        return;
+      }
       updated = await _repository.cancelRental(rentalId);
+    } on RentalNotFoundFailure {
+      if (isClosed) return;
+      emit(const RentalDetailState(phase: RentalDetailPhase.notFound));
+      return;
     } on RentalFailure catch (error) {
       failure = error;
     } on Object {
@@ -131,7 +152,9 @@ class RentalDetailCubit extends Cubit<RentalDetailState> {
         RentalDetailState(
           phase: RentalDetailPhase.ready,
           rental: rental,
-          cancel: keepCancel ? state.cancel : null,
+          cancel: keepCancel && canCancelFromApp(rental.status)
+              ? state.cancel
+              : null,
         ),
       );
     } on RentalNotFoundFailure {

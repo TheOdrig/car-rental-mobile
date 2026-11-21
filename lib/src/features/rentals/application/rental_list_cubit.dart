@@ -95,22 +95,48 @@ class RentalListCubit extends Cubit<RentalListState> {
   Future<void> confirmCancel() async {
     final cancel = state.cancel;
     if (cancel == null || cancel.step == RentalCancelStep.cancelling) return;
+    final rental = cancel.rental;
     emit(
       state.copyWith(
         cancel: RentalCancelState(
-          rental: cancel.rental,
+          rental: rental,
           step: RentalCancelStep.cancelling,
         ),
       ),
     );
+    RentalFailure? failure;
     try {
-      await _repository.cancelRental(cancel.rental.id);
-    } on RentalFailure catch (failure) {
-      if (isClosed) return;
+      final fresh = await _repository.rental(rental.id);
+      if (!canCancelFromApp(fresh.status)) {
+        if (isClosed) return;
+        emit(
+          state.copyWith(
+            rentals: [
+              for (final item in state.rentals)
+                if (item.id == fresh.id) fresh else item,
+            ],
+            cancel: RentalCancelState(
+              rental: fresh,
+              step: RentalCancelStep.failed,
+              failure: const RentalCancelNotAllowedFailure(),
+            ),
+          ),
+        );
+        unawaited(refresh());
+        return;
+      }
+      await _repository.cancelRental(rental.id);
+    } on RentalFailure catch (error) {
+      failure = error;
+    } on Object {
+      failure = const RentalUnknownFailure();
+    }
+    if (isClosed) return;
+    if (failure != null) {
       emit(
         state.copyWith(
           cancel: RentalCancelState(
-            rental: cancel.rental,
+            rental: rental,
             step: RentalCancelStep.failed,
             failure: failure,
           ),
@@ -118,20 +144,7 @@ class RentalListCubit extends Cubit<RentalListState> {
       );
       unawaited(refresh());
       return;
-    } on Object {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          cancel: RentalCancelState(
-            rental: cancel.rental,
-            step: RentalCancelStep.failed,
-            failure: const RentalUnknownFailure(),
-          ),
-        ),
-      );
-      return;
     }
-    if (isClosed) return;
     emit(state.copyWith(clearCancel: true));
     await refresh();
   }
