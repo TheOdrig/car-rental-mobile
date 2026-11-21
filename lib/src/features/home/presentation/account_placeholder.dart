@@ -2,34 +2,28 @@ import 'package:car_rental_mobile/src/features/auth/application/session_cubit.da
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+class AccountPlaceholder extends StatelessWidget {
+  const AccountPlaceholder({required this.onLogout, super.key});
+
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Car Rental')),
-      body: Center(
-        child: BlocBuilder<SessionCubit, SessionState>(
-          builder: (context, state) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  state.profile?.username ?? '',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                const Text('Browse cars soon.'),
-                const SizedBox(height: 24),
-                OutlinedButton(
-                  onPressed: context.read<SessionCubit>().logout,
-                  child: const Text('Log out'),
-                ),
-              ],
-            );
-          },
-        ),
+    return Center(
+      child: BlocBuilder<SessionCubit, SessionState>(
+        builder: (context, state) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                state.profile?.username ?? '',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 24),
+              OutlinedButton(onPressed: onLogout, child: const Text('Log out')),
+            ],
+          );
+        },
       ),
     );
   }

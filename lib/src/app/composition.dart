@@ -8,6 +8,11 @@ import 'package:car_rental_mobile/src/features/auth/data/default_auth_repository
 import 'package:car_rental_mobile/src/features/auth/data/profile_api.dart';
 import 'package:car_rental_mobile/src/features/auth/data/token_vault.dart';
 import 'package:car_rental_mobile/src/features/auth/domain/auth_repository.dart';
+import 'package:car_rental_mobile/src/features/catalog/application/car_detail_cubit.dart';
+import 'package:car_rental_mobile/src/features/catalog/application/car_list_cubit.dart';
+import 'package:car_rental_mobile/src/features/catalog/application/filter_options_cubit.dart';
+import 'package:car_rental_mobile/src/features/catalog/data/catalog_api.dart';
+import 'package:car_rental_mobile/src/features/catalog/domain/catalog_repository.dart';
 import 'package:car_rental_mobile/src/network/dio_factory.dart';
 import 'package:car_rental_mobile/src/network/session_tokens.dart';
 import 'package:dio/dio.dart';
@@ -17,6 +22,7 @@ final GetIt sl = GetIt.instance;
 
 const _authDio = 'auth';
 const _authorizedDio = 'authorized';
+const _publicDio = 'public';
 
 void registerDependencies(GetIt locator, {required AppConfig config}) {
   locator
@@ -39,6 +45,13 @@ void registerDependencies(GetIt locator, {required AppConfig config}) {
         signedOut: locator<SignedOutSignal>(),
       ),
       instanceName: _authorizedDio,
+    )
+    ..registerLazySingleton<Dio>(
+      () => createDio(baseUri: locator<AppConfig>().apiBaseUri),
+      instanceName: _publicDio,
+    )
+    ..registerLazySingleton<CatalogRepository>(
+      () => CatalogApi(dio: locator<Dio>(instanceName: _publicDio)),
     )
     ..registerLazySingleton<ProfileApi>(
       () => ProfileApi(dio: locator<Dio>(instanceName: _authorizedDio)),
@@ -70,5 +83,22 @@ void registerDependencies(GetIt locator, {required AppConfig config}) {
     )
     ..registerFactory<ForgotPasswordCubit>(
       () => ForgotPasswordCubit(repository: locator<AuthRepository>()),
+    );
+  registerCatalogFactories(locator);
+}
+
+void registerCatalogFactories(GetIt locator) {
+  locator
+    ..registerFactory<CarListCubit>(
+      () => CarListCubit(repository: locator<CatalogRepository>()),
+    )
+    ..registerFactory<FilterOptionsCubit>(
+      () => FilterOptionsCubit(repository: locator<CatalogRepository>()),
+    )
+    ..registerFactoryParam<CarDetailCubit, int, void>(
+      (carId, _) => CarDetailCubit(
+        repository: locator<CatalogRepository>(),
+        carId: carId,
+      ),
     );
 }
