@@ -1,9 +1,14 @@
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_draft.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_screen.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/phone_harness.dart';
 
 void main() {
   test('RNT-03 every API RentalStatus value maps to a status', () {
@@ -116,11 +121,50 @@ void main() {
     );
   });
 
-  test('RNT-08 the rounded note compares against the final total', () {
-    expect(rentalRequested.originalPrice, isNot(rentalRequested.totalPrice));
-    expect(dailyRateIsRounded(rentalRequested), isFalse);
-    expect(dailyRateIsRounded(stressRental), isTrue);
-  });
+  test(
+    'D-22 the daily rate is the base rate that multiplies to the subtotal',
+    () {
+      expect(baseDailyRate(rentalRequested), 52);
+      expect(baseDailyRate(stressRental), 1234567.89);
+      expect(dailyRateIsRounded(rentalRequested), isFalse);
+      expect(dailyRateIsRounded(stressRental), isFalse);
+      final thirds = Rental(
+        id: 1,
+        startDate: DateTime(2027, 3, 12),
+        endDate: DateTime(2027, 3, 14),
+        days: 3,
+        dailyPrice: 30,
+        totalPrice: 90,
+        currency: 'USD',
+        status: RentalStatus.requested,
+        createTime: DateTime(2027, 3, 9),
+        originalPrice: 100,
+        totalSavings: 10,
+      );
+      expect(baseDailyRate(thirds), 33.33);
+      expect(dailyRateIsRounded(thirds), isTrue);
+    },
+  );
+
+  testWidgets(
+    'D-22 the detail shows the base daily rate, not the effective one',
+    (tester) async {
+      await pumpPhoneWidget(
+        tester,
+        rentalDetailBody(
+          RentalDetailViewState(
+            today: rentalFixtureToday,
+            rental: rentalRequested,
+          ),
+        ),
+        height: 3000,
+      );
+
+      expect(find.text(r'$52.00'), findsWidgets);
+      expect(find.text(r'$49.14'), findsNothing);
+      expect(find.text(RentalsCopy.dailyRate), findsOneWidget);
+    },
+  );
 
   group('findCreatedRental (RNT-01 reconcile)', () {
     final sentAt = DateTime.utc(2027, 3, 10, 12);

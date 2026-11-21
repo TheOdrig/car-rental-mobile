@@ -87,8 +87,18 @@ List<RentalAction> actionsFor(Rental rental, DateTime today) {
   return base;
 }
 
+double rentalSubtotal(Rental rental) {
+  return rental.originalPrice ?? rental.totalPrice + (rental.totalSavings ?? 0);
+}
+
+double baseDailyRate(Rental rental) {
+  final days = rental.days <= 0 ? 1 : rental.days;
+  return (rentalSubtotal(rental) / days * 100).round() / 100;
+}
+
 bool dailyRateIsRounded(Rental rental) {
-  return (rental.dailyPrice * rental.days - rental.totalPrice).abs() >= 0.005;
+  return (baseDailyRate(rental) * rental.days - rentalSubtotal(rental)).abs() >=
+      0.005;
 }
 
 const reconcileClockTolerance = Duration(minutes: 10);

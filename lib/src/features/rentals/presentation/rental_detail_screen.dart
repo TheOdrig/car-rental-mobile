@@ -480,14 +480,14 @@ class _SummaryCard extends StatelessWidget {
       children: [
         LabeledRow(
           label: RentalsCopy.dailyRate,
-          value: formatMoney(rental.dailyPrice, currency),
+          value: formatMoney(baseDailyRate(rental), currency),
         ),
         if (dailyRateIsRounded(rental)) ...[
           const SizedBox(height: 4),
           Text(
             RentalsCopy.roundedNote(
               rental.days,
-              formatMoney(rental.dailyPrice, currency),
+              formatMoney(baseDailyRate(rental), currency),
             ),
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
           ),
