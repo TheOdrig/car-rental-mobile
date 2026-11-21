@@ -175,20 +175,21 @@ void main() {
       expect(find.text(RentalsCopy.successTitle), findsOneWidget);
     });
 
-    testWidgets('success: View Booking Details opens the created rental', (
-      tester,
-    ) async {
-      rentals.onRequest = (_) async => _created();
-      await pumpRequest(tester);
-      await submit(tester);
+    testWidgets(
+      'RNT-02 success: View Booking Details opens the created rental',
+      (tester) async {
+        rentals.onRequest = (_) async => _created();
+        await pumpRequest(tester);
+        await submit(tester);
 
-      await _reveal(tester, find.text(RentalsCopy.viewBookingDetails));
-      await tester.tap(find.text(RentalsCopy.viewBookingDetails));
-      await tester.pumpAndSettle();
+        await _reveal(tester, find.text(RentalsCopy.viewBookingDetails));
+        await tester.tap(find.text(RentalsCopy.viewBookingDetails));
+        await tester.pumpAndSettle();
 
-      expect(viewed, 1042);
-      expect(find.text(RentalsProposedCopy.expiresNote), findsOneWidget);
-    });
+        expect(viewed, 1042);
+        expect(find.text(RentalsProposedCopy.expiresNote), findsOneWidget);
+      },
+    );
 
     final errors = <String, (RentalFailure, String)>{
       'dates taken': (
@@ -551,7 +552,7 @@ void main() {
       return cubit;
     }
 
-    testWidgets('shows the rental and cancels after the confirmation', (
+    testWidgets('RNT-04 shows the rental and cancels after the confirmation', (
       tester,
     ) async {
       rentals.onRental = (_) async => rentalRequested;
@@ -571,6 +572,13 @@ void main() {
 
       expect(rentals.cancels, [1042]);
       expect(rentals.rentalCalls, greaterThanOrEqualTo(2));
+    });
+
+    testWidgets('RNT-10 the detail has no Driver Details card', (tester) async {
+      rentals.onRental = (_) async => rentalRequested;
+      await pumpDetail(tester);
+
+      expect(find.textContaining('Driver'), findsNothing);
     });
 
     testWidgets('D-18 a Confirmed rental has no cancel button', (tester) async {
