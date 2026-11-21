@@ -75,4 +75,7 @@ abstract final class AuthCopy {
 abstract final class AuthProposedCopy {
   static const loginFailure =
       'Something went wrong. Check your connection and try again.';
+  static const resetInBrowserNote =
+      'Open the link in the email to finish resetting your password in your '
+      'browser.';
 }

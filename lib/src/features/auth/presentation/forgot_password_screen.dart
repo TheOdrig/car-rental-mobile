@@ -107,6 +107,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             busy: state.submitting,
             onPressed: _submit,
           ),
+          const SizedBox(height: 16),
+          const _BrowserNote(),
         ],
         const SizedBox(height: 24),
         AuthSwitchPrompt(
@@ -185,7 +187,25 @@ class _SentConfirmation extends StatelessWidget {
           onPressed: onSendAnother,
           child: const Text(AuthCopy.sendAnotherLink),
         ),
+        const SizedBox(height: 16),
+        const _BrowserNote(),
       ],
+    );
+  }
+}
+
+class _BrowserNote extends StatelessWidget {
+  const _BrowserNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      AuthProposedCopy.resetInBrowserNote,
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }

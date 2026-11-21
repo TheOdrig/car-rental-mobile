@@ -41,6 +41,9 @@ const openQuestions = <OpenQuestion>[
 const proposedMicrocopy = <String, String>{
   'Login, network or server error':
       'Something went wrong. Check your connection and try again.',
+  'Forgot password, finish the reset in the browser (D-07)':
+      'Open the link in the email to finish resetting your password in your '
+      'browser.',
 };
 
 const themeSource =
