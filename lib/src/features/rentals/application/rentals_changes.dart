@@ -1,12 +1,13 @@
 import 'dart:async';
 
 class RentalsChanges {
-  final StreamController<void> _controller = StreamController<void>.broadcast();
+  final StreamController<Object?> _controller =
+      StreamController<Object?>.broadcast();
 
-  Stream<void> get stream => _controller.stream;
+  Stream<Object?> get stream => _controller.stream;
 
-  void notify() {
-    if (!_controller.isClosed) _controller.add(null);
+  void notify({Object? source}) {
+    if (!_controller.isClosed) _controller.add(source);
   }
 
   Future<void> dispose() => _controller.close();

@@ -1,5 +1,6 @@
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
@@ -9,8 +10,6 @@ import 'package:flutter/material.dart';
 enum CancelDialogVariant { list, detail }
 
 enum CancelDialogPhase { confirm, cancelling, failed }
-
-enum CancelPaymentOutcome { none, unpaid, authorized, captured }
 
 @immutable
 class CancelDialogState {

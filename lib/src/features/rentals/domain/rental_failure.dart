@@ -60,6 +60,10 @@ final class RentalCancelNotAllowedFailure extends RentalFailure {
   const RentalCancelNotAllowedFailure();
 }
 
+final class RentalPaymentFailedFailure extends RentalFailure {
+  const RentalPaymentFailedFailure();
+}
+
 final class RentalValidationFailure extends RentalFailure {
   const RentalValidationFailure();
 }

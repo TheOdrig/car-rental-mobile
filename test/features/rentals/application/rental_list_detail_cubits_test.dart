@@ -10,6 +10,7 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental_failure.dar
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fake_payment_repository.dart';
 import '../../../support/fake_rental_repository.dart';
 
 Rental _cancelled(Rental rental) => Rental(
@@ -28,10 +29,12 @@ Rental _cancelled(Rental rental) => Rental(
 
 void main() {
   late FakeRentalRepository repository;
+  late FakePaymentRepository payments;
   late RentalsChanges changes;
 
   setUp(() {
     repository = FakeRentalRepository();
+    payments = FakePaymentRepository();
     changes = RentalsChanges();
   });
 
@@ -268,6 +271,7 @@ void main() {
   group('RentalDetailCubit', () {
     RentalDetailCubit build({int id = 1042}) => RentalDetailCubit(
       repository: repository,
+      payments: payments,
       changes: changes,
       rentalId: id,
       clock: () => rentalFixtureToday,
@@ -326,15 +330,17 @@ void main() {
       },
     );
 
-    test('RNT-07 D-18 a Confirmed rental offers no cancel', () async {
-      repository.onRental = (_) async => rentalConfirmedPayable;
-      final cubit = build();
-      await cubit.load();
+    test('RNT-07 D-18 a rental in use or returned offers no cancel', () async {
+      for (final rental in [rentalInUse, rentalReturned]) {
+        repository.onRental = (_) async => rental;
+        final cubit = build();
+        await cubit.load();
 
-      cubit.requestCancel();
+        cubit.requestCancel();
 
-      expect(cubit.state.cancel, isNull);
-      await cubit.close();
+        expect(cubit.state.cancel, isNull);
+        await cubit.close();
+      }
     });
 
     test(
@@ -369,27 +375,21 @@ void main() {
       },
     );
 
-    test(
-      'M1 D-18 a rental that is no longer Requested is not cancelled',
-      () async {
-        repository.onRental = (_) async => rentalRequested;
-        final cubit = build();
-        await cubit.load();
-        cubit.requestCancel();
+    test('M1 D-18 a rental that moved on to in use is not cancelled', () async {
+      repository.onRental = (_) async => rentalRequested;
+      final cubit = build();
+      await cubit.load();
+      cubit.requestCancel();
 
-        repository.onRental = (_) async => rentalConfirmedPayable;
-        await cubit.confirmCancel();
+      repository.onRental = (_) async => rentalInUse;
+      await cubit.confirmCancel();
 
-        expect(repository.cancels, isEmpty);
-        expect(cubit.state.rental?.status, RentalStatus.confirmed);
-        expect(cubit.state.cancel?.step, RentalCancelStep.failed);
-        expect(
-          cubit.state.cancel?.failure,
-          isA<RentalCancelNotAllowedFailure>(),
-        );
-        await cubit.close();
-      },
-    );
+      expect(repository.cancels, isEmpty);
+      expect(cubit.state.rental?.status, RentalStatus.inUse);
+      expect(cubit.state.cancel?.step, RentalCancelStep.failed);
+      expect(cubit.state.cancel?.failure, isA<RentalCancelNotAllowedFailure>());
+      await cubit.close();
+    });
 
     test('M1 a failing status check does not send the cancel', () async {
       repository.onRental = (_) async => rentalRequested;

@@ -16,11 +16,13 @@ final class RentalCancelState {
     required this.rental,
     this.step = RentalCancelStep.confirm,
     this.failure,
+    this.outcome = CancelPaymentOutcome.none,
   });
 
   final Rental rental;
   final RentalCancelStep step;
   final RentalFailure? failure;
+  final CancelPaymentOutcome outcome;
 }
 
 final class RentalListState {

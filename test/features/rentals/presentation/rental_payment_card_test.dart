@@ -3,6 +3,7 @@ import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail-payment/fi
 import 'package:car_rental_mobile/src/dev_gallery/payment_fixture_data.dart';
 import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_screen.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_card.dart';

@@ -51,6 +51,9 @@ RentalFailure _mapResponse(
     return const RentalUncertainFailure();
   }
   if (status == 404) return const RentalNotFoundFailure();
+  if (status == 402 || code == 'PAYMENT_FAILED') {
+    return const RentalPaymentFailedFailure();
+  }
   switch (code) {
     case 'CAR_DATES_UNAVAILABLE':
       return const RentalDatesUnavailableFailure();

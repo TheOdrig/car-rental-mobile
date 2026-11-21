@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:car_rental_mobile/src/dev_gallery/catalog_fixture_data.dart';
+import 'package:car_rental_mobile/src/dev_gallery/payment_fixture_data.dart';
 import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_failure.dart';
+import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
+import 'package:car_rental_mobile/src/features/payments/domain/payment_failure.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
@@ -12,6 +15,7 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental_failure.dar
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_page.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_list_page.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_request_page.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_theme.dart';
@@ -20,6 +24,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_catalog_repository.dart';
+import '../../../support/fake_payment_repository.dart';
 import '../../../support/fake_rental_repository.dart';
 
 final _now = DateTime.utc(2027, 3, 10, 12);
@@ -72,18 +77,22 @@ void _backgroundAndResume(WidgetTester tester) {
 void main() {
   late FakeCatalogRepository catalog;
   late FakeRentalRepository rentals;
+  late FakePaymentRepository payments;
   late RentalsChanges changes;
   var home = 0;
   var openedRentals = 0;
   int? viewed;
+  int? payFor;
 
   setUp(() {
     catalog = FakeCatalogRepository();
     rentals = FakeRentalRepository();
+    payments = FakePaymentRepository();
     changes = RentalsChanges();
     home = 0;
     openedRentals = 0;
     viewed = null;
+    payFor = null;
   });
 
   tearDown(() => changes.dispose());
@@ -555,6 +564,7 @@ void main() {
     }) async {
       final cubit = RentalDetailCubit(
         repository: rentals,
+        payments: payments,
         changes: changes,
         rentalId: 1042,
         clock: () => rentalFixtureToday,
@@ -571,7 +581,7 @@ void main() {
             onOpenRentals: () => openedRentals++,
             onBrowseCars: () => home++,
             onOpenCar: (_) {},
-            onPay: (_) {},
+            onPay: (rental) => payFor = rental.id,
           ),
         ),
       );
@@ -607,8 +617,8 @@ void main() {
       expect(find.textContaining('Driver'), findsNothing);
     });
 
-    testWidgets('D-18 a Confirmed rental has no cancel button', (tester) async {
-      rentals.onRental = (_) async => rentalConfirmedPayable;
+    testWidgets('D-18 a rental in use has no cancel button', (tester) async {
+      rentals.onRental = (_) async => rentalInUse;
       await pumpDetail(tester);
 
       expect(find.text(RentalsCopy.cancelAction), findsNothing);
@@ -618,9 +628,10 @@ void main() {
       'D-20 Pay Now is hidden with the flag off and shown with it on',
       (tester) async {
         rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.pending, rentalId: 1041);
         await pumpDetail(tester);
         expect(find.text(RentalsCopy.payNow), findsNothing);
-        expect(find.text(RentalsCopy.paymentTitle), findsNothing);
 
         await pumpDetail(tester, payEnabled: true);
         expect(find.text(RentalsCopy.payNow), findsOneWidget);
@@ -670,6 +681,217 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(rentals.rentalCalls, 2);
+    });
+
+    group('payment card (F-06, PAY-03)', () {
+      testWidgets(
+        'an authorized payment shows its status and the PAY-04 note',
+        (tester) async {
+          rentals.onRental = (_) async => rentalPayAuthorized;
+          payments.onPayment = (_) async =>
+              summaryOf(RentalPaymentStatus.authorized, amount: 145.5);
+          await pumpDetail(tester, payEnabled: true);
+
+          expect(find.text(RentalsCopy.paymentTitle), findsOneWidget);
+          expect(find.text(RentalPaymentsCopy.authorized), findsWidgets);
+          expect(find.text(RentalPaymentsCopy.authorizedNote), findsOneWidget);
+          expect(find.text(RentalsCopy.payNow), findsNothing);
+          expect(payments.paymentCalls, 1);
+        },
+      );
+
+      testWidgets('a pending payment offers Pay now and opens the pay route', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.pending);
+        await pumpDetail(tester, payEnabled: true);
+
+        expect(find.text(RentalPaymentsCopy.awaitingPayment), findsOneWidget);
+        await _reveal(tester, find.text(RentalsCopy.payNow));
+        await tester.tap(find.text(RentalsCopy.payNow));
+
+        expect(payFor, 1041);
+      });
+
+      testWidgets('a cancelled payment offers Pay again', (tester) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.cancelled);
+        await pumpDetail(tester, payEnabled: true);
+
+        await _reveal(tester, find.text(RentalPaymentsCopy.payAgain));
+        await tester.tap(find.text(RentalPaymentsCopy.payAgain));
+
+        expect(payFor, 1041);
+      });
+
+      testWidgets('a failed read shows the load-failed banner', (tester) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) =>
+            paymentFailure(const PaymentUncertainFailure());
+        await pumpDetail(tester, payEnabled: true);
+
+        expect(find.text(RentalPaymentsCopy.loadFailed), findsOneWidget);
+        expect(find.text(RentalsCopy.payNow), findsNothing);
+      });
+
+      testWidgets('no payment yet shows the not-started line', (tester) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        await pumpDetail(tester, payEnabled: true);
+
+        expect(find.text(RentalPaymentsCopy.notStarted), findsOneWidget);
+      });
+    });
+
+    group('Confirmed cancel (D-18, D-25, PAY-07)', () {
+      Future<void> openCancel(
+        WidgetTester tester,
+        Rental rental,
+        RentalPaymentStatus? status,
+      ) async {
+        rentals.onRental = (_) async => rental;
+        if (status != null) {
+          payments.onPayment = (_) async => summaryOf(status);
+        }
+        await pumpDetail(tester, payEnabled: true);
+        await tester.tap(find.text(RentalsCopy.cancelAction));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('the dialog states the held amount is released', (
+        tester,
+      ) async {
+        await openCancel(
+          tester,
+          rentalPayAuthorized,
+          RentalPaymentStatus.authorized,
+        );
+
+        expect(
+          find.text(
+            RentalPaymentsProposedCopy.cancelAuthorized(
+              formatMoney(
+                rentalPayAuthorized.totalPrice,
+                rentalPayAuthorized.currency,
+              ),
+            ),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('the dialog says nothing was taken for an unpaid rental', (
+        tester,
+      ) async {
+        await openCancel(tester, rentalPayUnpaid, null);
+
+        expect(
+          find.text(RentalPaymentsProposedCopy.cancelUnpaid),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('the dialog promises a full refund for a captured payment', (
+        tester,
+      ) async {
+        await openCancel(
+          tester,
+          rentalPayCapturedConfirmed,
+          RentalPaymentStatus.captured,
+        );
+
+        expect(
+          find.text(
+            RentalPaymentsProposedCopy.cancelCaptured(
+              formatMoney(
+                rentalPayCapturedConfirmed.totalPrice,
+                rentalPayCapturedConfirmed.currency,
+              ),
+            ),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('confirming cancels, then reloads the rental and payment', (
+        tester,
+      ) async {
+        var cancelled = false;
+        rentals.onRental = (_) async =>
+            cancelled ? rentalPayCancelledReleased : rentalPayAuthorized;
+        rentals.onCancel = (_) async {
+          cancelled = true;
+          return rentalPayCancelledReleased;
+        };
+        payments.onPayment = (_) async => summaryOf(
+          cancelled
+              ? RentalPaymentStatus.cancelled
+              : RentalPaymentStatus.authorized,
+        );
+        await pumpDetail(tester, payEnabled: true);
+        final before = payments.paymentCalls;
+        await tester.tap(find.text(RentalsCopy.cancelAction));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, RentalsCopy.cancelDetailConfirm),
+        );
+        await tester.pumpAndSettle();
+
+        expect(rentals.cancels, [1042]);
+        expect(payments.paymentCalls, greaterThan(before + 1));
+        expect(find.text(RentalsCopy.cancelDetailTitle), findsNothing);
+        expect(find.text(RentalPaymentsCopy.cancelled), findsWidgets);
+      });
+
+      testWidgets('a 402 shows the payment failure sentence and no cancel', (
+        tester,
+      ) async {
+        await openCancel(
+          tester,
+          rentalPayAuthorized,
+          RentalPaymentStatus.authorized,
+        );
+        rentals.onCancel = (_) =>
+            rentalFailure(const RentalPaymentFailedFailure());
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, RentalsCopy.cancelDetailConfirm),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(RentalPaymentsProposedCopy.cancelPaymentFailed),
+          findsOneWidget,
+        );
+        expect(find.text(RentalsCopy.cancelFailedTitle), findsOneWidget);
+        expect(find.text(RentalsCopy.cancelDetailTitle), findsNWidgets(2));
+      });
+
+      testWidgets('a payment that changed shows the new outcome first', (
+        tester,
+      ) async {
+        await openCancel(tester, rentalPayUnpaid, RentalPaymentStatus.pending);
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.authorized);
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, RentalsCopy.cancelDetailConfirm),
+        );
+        await tester.pumpAndSettle();
+
+        expect(rentals.cancels, isEmpty);
+        expect(
+          find.text(
+            RentalPaymentsProposedCopy.cancelAuthorized(
+              formatMoney(rentalPayUnpaid.totalPrice, rentalPayUnpaid.currency),
+            ),
+          ),
+          findsOneWidget,
+        );
+      });
     });
   });
 }

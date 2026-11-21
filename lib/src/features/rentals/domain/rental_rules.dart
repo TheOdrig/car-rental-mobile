@@ -33,6 +33,21 @@ DateTime dayOf(DateTime value) => DateTime(value.year, value.month, value.day);
 
 bool canCancelFromApp(RentalStatus status) => status == RentalStatus.requested;
 
+enum CancelPaymentOutcome { none, unpaid, authorized, captured }
+
+CancelPaymentOutcome cancelOutcomeFor(
+  RentalStatus status,
+  RentalPaymentStatus? payment,
+) {
+  if (status != RentalStatus.confirmed) return CancelPaymentOutcome.none;
+  return switch (payment) {
+    RentalPaymentStatus.authorized => CancelPaymentOutcome.authorized,
+    RentalPaymentStatus.captured => CancelPaymentOutcome.captured,
+    RentalPaymentStatus.refunded => CancelPaymentOutcome.none,
+    _ => CancelPaymentOutcome.unpaid,
+  };
+}
+
 bool apiAllowsCancel(RentalStatus status) =>
     status == RentalStatus.requested || status == RentalStatus.confirmed;
 

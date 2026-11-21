@@ -1,11 +1,14 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_status.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/booking_card.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_failure.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_card.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_request_screen.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 
@@ -108,6 +111,7 @@ CancelDialogState? cancelDialogState(
   return CancelDialogState(
     rental: cancel.rental,
     variant: variant,
+    outcome: cancel.outcome,
     phase: switch (cancel.step) {
       RentalCancelStep.confirm => CancelDialogPhase.confirm,
       RentalCancelStep.cancelling => CancelDialogPhase.cancelling,
@@ -116,18 +120,41 @@ CancelDialogState? cancelDialogState(
     errorMessage: cancel.step == RentalCancelStep.failed
         ? switch (cancel.failure) {
             RentalCancelNotAllowedFailure() => RentalsCopy.cancelNotAllowed,
+            RentalPaymentFailedFailure() =>
+              RentalPaymentsProposedCopy.cancelPaymentFailed,
             _ => RentalsProposedCopy.genericError,
           }
         : null,
   );
 }
 
-CancelPaymentOutcome cancelPaymentOutcome(Rental rental) {
-  if (rental.status != RentalStatus.confirmed) return CancelPaymentOutcome.none;
-  return switch (rental.paymentStatus) {
-    RentalPaymentStatus.authorized => CancelPaymentOutcome.authorized,
-    RentalPaymentStatus.captured => CancelPaymentOutcome.captured,
-    RentalPaymentStatus.refunded => CancelPaymentOutcome.none,
-    _ => CancelPaymentOutcome.unpaid,
+CancelPaymentOutcome cancelPaymentOutcome(Rental rental) =>
+    cancelOutcomeFor(rental.status, rental.paymentStatus);
+
+RentalPaymentInfo? rentalPaymentInfo(RentalDetailState state) {
+  final payment = state.payment;
+  return switch (state.paymentPhase) {
+    RentalPaymentPhase.none => null,
+    RentalPaymentPhase.loading => const RentalPaymentInfo(
+      load: RentalPaymentLoad.loading,
+    ),
+    RentalPaymentPhase.notStarted => const RentalPaymentInfo(
+      load: RentalPaymentLoad.notStarted,
+    ),
+    RentalPaymentPhase.failed => const RentalPaymentInfo(
+      load: RentalPaymentLoad.failed,
+    ),
+    RentalPaymentPhase.loaded when payment != null => RentalPaymentInfo(
+      summary: RentalPaymentSummaryView(
+        status: payment.status,
+        amount: payment.amount,
+        currency: payment.currency,
+        refundedAmount: payment.refundedAmount,
+        failureReason: payment.failureReason,
+      ),
+    ),
+    RentalPaymentPhase.loaded => const RentalPaymentInfo(
+      load: RentalPaymentLoad.notStarted,
+    ),
   };
 }

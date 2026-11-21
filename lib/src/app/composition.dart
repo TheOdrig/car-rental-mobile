@@ -13,6 +13,10 @@ import 'package:car_rental_mobile/src/features/catalog/application/car_list_cubi
 import 'package:car_rental_mobile/src/features/catalog/application/filter_options_cubit.dart';
 import 'package:car_rental_mobile/src/features/catalog/data/catalog_api.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_repository.dart';
+import 'package:car_rental_mobile/src/features/payments/data/payment_api.dart';
+import 'package:car_rental_mobile/src/features/payments/data/stripe_payment_sheet_gateway.dart';
+import 'package:car_rental_mobile/src/features/payments/domain/payment_repository.dart';
+import 'package:car_rental_mobile/src/features/payments/domain/payment_sheet_gateway.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
@@ -116,7 +120,18 @@ void registerRentalDependencies(GetIt locator) {
     ..registerLazySingleton<RentalRepository>(
       () => RentalApi(dio: locator<Dio>(instanceName: _authorizedDio)),
     );
+  registerPaymentDependencies(locator);
   registerRentalFactories(locator);
+}
+
+void registerPaymentDependencies(GetIt locator) {
+  locator
+    ..registerLazySingleton<PaymentRepository>(
+      () => PaymentApi(dio: locator<Dio>(instanceName: _authorizedDio)),
+    )
+    ..registerLazySingleton<PaymentSheetGateway>(
+      () => const StripePaymentSheetGateway(),
+    );
 }
 
 void registerRentalFactories(GetIt locator) {
@@ -130,6 +145,7 @@ void registerRentalFactories(GetIt locator) {
     ..registerFactoryParam<RentalDetailCubit, int, void>(
       (rentalId, _) => RentalDetailCubit(
         repository: locator<RentalRepository>(),
+        payments: locator<PaymentRepository>(),
         changes: locator<RentalsChanges>(),
         rentalId: rentalId,
       ),
