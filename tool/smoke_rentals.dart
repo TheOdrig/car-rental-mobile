@@ -75,8 +75,8 @@ DateTime _plusDays(DateTime date, int days) =>
 Future<void> main(List<String> args) async {
   final base = Uri.parse(args.isEmpty ? 'http://127.0.0.1:8082' : args.first);
   const loopback = {'127.0.0.1', 'localhost', '::1'};
-  if (base.scheme == 'http' && !loopback.contains(base.host)) {
-    stderr.writeln('Refusing a non-loopback http base URL: $base');
+  if (!loopback.contains(base.host)) {
+    stderr.writeln('Refusing a non-loopback host: $base');
     exit(2);
   }
   stdout.writeln(
@@ -176,10 +176,10 @@ Future<void> main(List<String> args) async {
     (rental.dailyPrice - preview.effectiveDailyPrice).abs() < 0.005,
   );
   _check(
-    'rounded-rate note logic follows the final total',
-    dailyRateIsRounded(rental) ==
-        ((rental.dailyPrice * rental.days - rental.totalPrice).abs() >= 0.005),
-    'rounded note: ${dailyRateIsRounded(rental)}',
+    'D-22 the shown daily rate is the base rate and multiplies to the subtotal',
+    (baseDailyRate(rental) - preview.basePrice).abs() < 0.005 &&
+        !dailyRateIsRounded(rental),
+    'base ${baseDailyRate(rental)}, rounded note: ${dailyRateIsRounded(rental)}',
   );
 
   final mine = await rentals.myRentals();
