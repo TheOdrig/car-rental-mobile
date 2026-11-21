@@ -82,7 +82,7 @@ void _registerFactories(
       (id, _) => CarDetailCubit(
         repository: catalog,
         carId: id,
-        clock: () => DateTime(2027, 3, 10),
+        clock: () => DateTime.utc(2027, 3, 10, 12),
       ),
     );
 }
@@ -153,40 +153,40 @@ void main() {
       );
     });
 
-    test('a signed-in session leaves splash and auth routes only', () {
+    test('a signed-in session only leaves the splash route', () {
       const state = SessionState.signedIn(UserProfile(username: 'jane'));
 
-      expect(resolveRedirect(state, _uri('/')), isNull);
-      expect(resolveRedirect(state, _uri('/cars/5')), isNull);
-      expect(resolveRedirect(state, _uri('/cars/5/request')), isNull);
+      for (final location in const [
+        '/',
+        '/cars/5',
+        '/cars/5/request',
+        '/login',
+        '/register',
+      ]) {
+        expect(
+          resolveRedirect(state, _uri(location)),
+          isNull,
+          reason: location,
+        );
+      }
       expect(resolveRedirect(state, _uri('/splash')), AppRoutes.home);
-      expect(resolveRedirect(state, _uri('/login')), AppRoutes.home);
-      expect(resolveRedirect(state, _uri('/register')), AppRoutes.home);
     });
 
-    test('a signed-in session returns to a safe from location', () {
-      const state = SessionState.signedIn(UserProfile(username: 'jane'));
+    test('safeReturn accepts local locations only', () {
+      expect(AppRoutes.safeReturn('/cars/5'), '/cars/5');
+      expect(AppRoutes.safeReturn('/rentals'), '/rentals');
+      expect(AppRoutes.safeReturn('https://evil.test'), isNull);
+      expect(AppRoutes.safeReturn('//evil.test'), isNull);
+      expect(AppRoutes.safeReturn('/register'), isNull);
+      expect(AppRoutes.safeReturn('/splash'), isNull);
+      expect(AppRoutes.safeReturn(null), isNull);
+    });
 
-      expect(
-        resolveRedirect(state, _uri('/login?from=%2Fcars%2F5')),
-        '/cars/5',
-      );
-      expect(
-        resolveRedirect(state, _uri('/login?from=%2Frentals')),
-        '/rentals',
-      );
-      expect(
-        resolveRedirect(state, _uri('/login?from=https%3A%2F%2Fevil.test')),
-        AppRoutes.home,
-      );
-      expect(
-        resolveRedirect(state, _uri('/login?from=%2F%2Fevil.test')),
-        AppRoutes.home,
-      );
-      expect(
-        resolveRedirect(state, _uri('/login?from=%2Fregister')),
-        AppRoutes.home,
-      );
+    test('only positive integer ids are car ids', () {
+      expect(AppRoutes.isCarId('101'), isTrue);
+      for (final bad in ['0', '007', '-1', 'abc', '1.5', '', null]) {
+        expect(AppRoutes.isCarId(bad), isFalse, reason: '$bad');
+      }
     });
   });
 
@@ -366,8 +366,41 @@ void main() {
       expect(find.text(AuthCopy.loginTitle), findsNothing);
       expect(find.text(CatalogCopy.specificationsTitle), findsOneWidget);
       expect(topLocation(router), AppRoutes.carDetail(101));
+      expect(router.canPop(), isTrue);
       await reveal(tester, find.text(CatalogCopy.requestRental));
       expect(find.text(CatalogCopy.requestRental), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(CatalogCopy.listTitle), findsOneWidget);
+      expect(router.canPop(), isFalse);
+    });
+
+    testWidgets('hopping login to register and back keeps the stack below', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Toyota Corolla'));
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text(CatalogCopy.loginToBook));
+      await tester.tap(find.text(CatalogCopy.loginToBook));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(AuthCopy.createAccountLink));
+      await tester.pumpAndSettle();
+      expect(find.text(AuthCopy.registerTitle), findsOneWidget);
+      await tester.tap(find.text(AuthCopy.loginLink));
+      await tester.pumpAndSettle();
+      expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+      expect(router.canPop(), isTrue);
+      await logIn(tester);
+
+      expect(topLocation(router), AppRoutes.carDetail(101));
+      expect(router.canPop(), isTrue);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(CatalogCopy.listTitle), findsOneWidget);
     });
 
     testWidgets('the from location survives login to register and back', (
@@ -383,10 +416,6 @@ void main() {
       await tester.tap(find.text(AuthCopy.createAccountLink));
       await tester.pumpAndSettle();
       expect(find.text(AuthCopy.registerTitle), findsOneWidget);
-      expect(
-        router.routerDelegate.currentConfiguration.uri.queryParameters['from'],
-        AppRoutes.account,
-      );
 
       await tester.tap(find.text(AuthCopy.loginLink));
       await tester.pumpAndSettle();
@@ -410,6 +439,50 @@ void main() {
 
       expect(topLocation(router), '/cars/101/request');
       expect(find.text('Coming soon.'), findsOneWidget);
+      expect(router.canPop(), isTrue);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(topLocation(router), AppRoutes.carDetail(101));
+      expect(find.text(CatalogCopy.specificationsTitle), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(CatalogCopy.listTitle), findsOneWidget);
+      expect(router.canPop(), isFalse);
+    });
+
+    testWidgets('a deep entry on a car detail rebuilds the stack after login', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.pumpAndSettle();
+
+      router.go(
+        AppRoutes.authLocation(AppRoutes.login, AppRoutes.carDetail(101)),
+      );
+      await tester.pumpAndSettle();
+      expect(router.canPop(), isFalse);
+      await logIn(tester);
+
+      expect(topLocation(router), AppRoutes.carDetail(101));
+      expect(router.canPop(), isTrue);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(CatalogCopy.listTitle), findsOneWidget);
+    });
+
+    testWidgets('unknown paths and malformed car ids fall back to the list', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.pumpAndSettle();
+
+      for (final path in ['/nope', '/cars/0', '/cars/007', '/cars/9/x']) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(find.text(CatalogCopy.listTitle), findsOneWidget, reason: path);
+      }
     });
 
     testWidgets('a signed-in user opens the rental request placeholder', (

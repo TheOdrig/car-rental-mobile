@@ -36,7 +36,10 @@ abstract final class AppRoutes {
 
   static const _authRoutes = {login, register, forgotPassword};
 
-  static final _protected = RegExp(r'^/cars/[^/]+/request$');
+  static final _protected = RegExp(r'^/cars/[1-9][0-9]*/request$');
+  static final _carId = RegExp(r'^[1-9][0-9]*$');
+
+  static bool isCarId(String? value) => value != null && _carId.hasMatch(value);
 
   static bool isAuthRoute(String path) => _authRoutes.contains(path);
 
@@ -82,11 +85,7 @@ String? resolveRedirect(SessionState session, Uri uri) {
       }
       return null;
     case SessionStatus.signedIn:
-      if (path == AppRoutes.splash || AppRoutes.isAuthRoute(path)) {
-        return AppRoutes.safeReturn(uri.queryParameters[AppRoutes.fromParam]) ??
-            AppRoutes.home;
-      }
-      return null;
+      return path == AppRoutes.splash ? AppRoutes.home : null;
   }
 }
 
@@ -94,6 +93,7 @@ GoRouter buildRouter({required SessionCubit session}) {
   return GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: _StreamListenable(session.stream),
+    onException: (context, state, router) => router.go(AppRoutes.home),
     redirect: (context, state) => resolveRedirect(session.state, state.uri),
     routes: [
       GoRoute(
@@ -169,9 +169,9 @@ GoRouter buildRouter({required SessionCubit session}) {
       GoRoute(
         path: AppRoutes.carDetailPattern,
         redirect: (context, state) =>
-            int.tryParse(state.pathParameters['id'] ?? '') == null
-            ? AppRoutes.home
-            : null,
+            AppRoutes.isCarId(state.pathParameters['id'])
+            ? null
+            : AppRoutes.home,
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
           return BlocProvider<CarDetailCubit>(
@@ -198,6 +198,10 @@ GoRouter buildRouter({required SessionCubit session}) {
       ),
       GoRoute(
         path: AppRoutes.rentalRequestPattern,
+        redirect: (context, state) =>
+            AppRoutes.isCarId(state.pathParameters['id'])
+            ? null
+            : AppRoutes.home,
         builder: (context, state) => const RentalRequestPlaceholderPage(),
       ),
       GoRoute(
@@ -209,10 +213,10 @@ GoRouter buildRouter({required SessionCubit session}) {
             child: _ReturnOnSignIn(
               from: from,
               child: LoginPage(
-                onForgotPassword: () => context.go(
+                onForgotPassword: () => context.pushReplacement(
                   AppRoutes.authLocation(AppRoutes.forgotPassword, from),
                 ),
-                onCreateAccount: () => context.go(
+                onCreateAccount: () => context.pushReplacement(
                   AppRoutes.authLocation(AppRoutes.register, from),
                 ),
               ),
@@ -229,8 +233,9 @@ GoRouter buildRouter({required SessionCubit session}) {
             child: _ReturnOnSignIn(
               from: from,
               child: RegisterPage(
-                onLogin: () =>
-                    context.go(AppRoutes.authLocation(AppRoutes.login, from)),
+                onLogin: () => context.pushReplacement(
+                  AppRoutes.authLocation(AppRoutes.login, from),
+                ),
               ),
             ),
           );
@@ -243,8 +248,9 @@ GoRouter buildRouter({required SessionCubit session}) {
           return BlocProvider(
             create: (_) => sl<ForgotPasswordCubit>(),
             child: ForgotPasswordPage(
-              onBackToLogin: () =>
-                  context.go(AppRoutes.authLocation(AppRoutes.login, from)),
+              onBackToLogin: () => context.pushReplacement(
+                AppRoutes.authLocation(AppRoutes.login, from),
+              ),
             ),
           );
         },
@@ -253,11 +259,26 @@ GoRouter buildRouter({required SessionCubit session}) {
   );
 }
 
-class _ReturnOnSignIn extends StatelessWidget {
+class _ReturnOnSignIn extends StatefulWidget {
   const _ReturnOnSignIn({required this.from, required this.child});
 
   final String? from;
   final Widget child;
+
+  @override
+  State<_ReturnOnSignIn> createState() => _ReturnOnSignInState();
+}
+
+class _ReturnOnSignInState extends State<_ReturnOnSignIn> {
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<SessionCubit>().state.status == SessionStatus.signedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _returnToTarget(GoRouter.of(context), widget.from);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -265,11 +286,34 @@ class _ReturnOnSignIn extends StatelessWidget {
       listenWhen: (previous, current) =>
           current.status == SessionStatus.signedIn &&
           previous.status != SessionStatus.signedIn,
-      listener: (context, state) =>
-          context.go(AppRoutes.safeReturn(from) ?? AppRoutes.home),
-      child: child,
+      listener: (context, state) {
+        final router = GoRouter.of(context);
+        if (router.canPop()) {
+          router.pop();
+        } else {
+          _returnToTarget(router, widget.from);
+        }
+      },
+      child: widget.child,
     );
   }
+}
+
+void _returnToTarget(GoRouter router, String? from) {
+  final target = AppRoutes.safeReturn(from) ?? AppRoutes.home;
+  final path = Uri.parse(target).path;
+  final request = RegExp(r'^/cars/([1-9][0-9]*)/request$').firstMatch(path);
+  final detail = RegExp(r'^/cars/([1-9][0-9]*)$').firstMatch(path);
+  if (request == null && detail == null) {
+    router.go(target);
+    return;
+  }
+  router.go(AppRoutes.home);
+  if (request != null) {
+    final id = int.parse(request.group(1)!);
+    unawaited(router.push<void>(AppRoutes.carDetail(id)));
+  }
+  unawaited(router.push<void>(target));
 }
 
 class _TabGate extends StatelessWidget {
