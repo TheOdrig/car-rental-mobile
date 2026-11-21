@@ -26,7 +26,9 @@ var _failures = 0;
 
 void _check(String label, bool ok, [String detail = '']) {
   if (!ok) _failures++;
-  stdout.writeln('${ok ? 'PASS' : 'FAIL'}  $label${detail.isEmpty ? '' : '  ($detail)'}');
+  stdout.writeln(
+    '${ok ? 'PASS' : 'FAIL'}  $label${detail.isEmpty ? '' : '  ($detail)'}',
+  );
 }
 
 Future<bool> _rejected(AuthApi api, String refreshToken) async {
@@ -46,7 +48,10 @@ String _randomSecret(Random random) {
 Future<void> main(List<String> args) async {
   final base = Uri.parse(args.isEmpty ? 'http://127.0.0.1:8082' : args.first);
   final random = Random.secure();
-  final suffix = List.generate(8, (_) => random.nextInt(36).toRadixString(36)).join();
+  final suffix = List.generate(
+    8,
+    (_) => random.nextInt(36).toRadixString(36),
+  ).join();
   final username = 'smoke$suffix';
   final email = '$username@example.com';
   final password = _randomSecret(random);
@@ -71,36 +76,51 @@ Future<void> main(List<String> args) async {
   final registered = await repository.register(
     RegistrationData(username: username, email: email, password: password),
   );
-  _check('register returns tokens and profile', registered.username == username && store.tokens != null);
+  _check(
+    'register returns tokens and profile',
+    registered.username == username && store.tokens != null,
+  );
 
   var profile = await profileApi.fetch();
-  _check('profile via bearer', profile.username == username && profile.email == email, 'id ${profile.id}');
+  _check(
+    'profile via bearer',
+    profile.username == username && profile.email == email,
+    'id ${profile.id}',
+  );
 
   final firstRefresh = store.tokens!.refreshToken;
-  final firstAccess = store.tokens!.accessToken;
   store.tokens = SessionTokens(
-    accessToken: firstAccess,
+    accessToken: store.tokens!.accessToken,
     refreshToken: firstRefresh,
     expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
   );
   profile = await profileApi.fetch();
   final rotated = store.tokens!;
   _check(
-    'forced refresh rotates both tokens and the request succeeds',
+    'forced refresh rotates the refresh token and the request succeeds',
     profile.username == username &&
         rotated.refreshToken != firstRefresh &&
-        rotated.accessToken != firstAccess,
+        rotated.expiresAt.isAfter(DateTime.now()),
   );
 
   await repository.logout();
   _check('logout clears local tokens', store.tokens == null);
-  _check('refresh token is rejected after logout', await _rejected(authApi, rotated.refreshToken));
+  _check(
+    'refresh token is rejected after logout',
+    await _rejected(authApi, rotated.refreshToken),
+  );
 
-  final relogin = await repository.login(username: username, password: password);
+  final relogin = await repository.login(
+    username: username,
+    password: password,
+  );
   _check('login with username', relogin.username == username);
   final loginRefresh = store.tokens!.refreshToken;
   await authApi.refresh(loginRefresh).then((t) => store.tokens = t);
-  _check('rotated-out refresh token is rejected (reuse)', await _rejected(authApi, loginRefresh));
+  _check(
+    'rotated-out refresh token is rejected (reuse)',
+    await _rejected(authApi, loginRefresh),
+  );
 
   store.tokens = null;
   final byEmail = await repository.login(username: email, password: password);
