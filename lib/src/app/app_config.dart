@@ -2,14 +2,16 @@ import 'package:flutter/foundation.dart';
 
 @immutable
 class AppConfig {
-  const AppConfig({required this.apiBaseUri});
+  const AppConfig({required this.apiBaseUri, this.payEnabled = false});
 
   factory AppConfig.fromEnvironment() {
     const raw = String.fromEnvironment('CAR_RENTAL_API_BASE_URL');
-    return AppConfig(apiBaseUri: parseApiBaseUri(raw));
+    const pay = bool.fromEnvironment('CAR_RENTAL_PAY_ENABLED');
+    return AppConfig(apiBaseUri: parseApiBaseUri(raw), payEnabled: pay);
   }
 
   final Uri apiBaseUri;
+  final bool payEnabled;
 
   static Uri parseApiBaseUri(String raw) {
     final uri = Uri.tryParse(raw.trim());

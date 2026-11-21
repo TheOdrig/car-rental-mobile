@@ -84,9 +84,14 @@ class RentalCancellationNotice extends StatelessWidget {
 }
 
 class RentalPaymentNote extends StatelessWidget {
-  const RentalPaymentNote({required this.rental, super.key});
+  const RentalPaymentNote({
+    required this.rental,
+    this.payEnabled = true,
+    super.key,
+  });
 
   final Rental rental;
+  final bool payEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +129,7 @@ class RentalPaymentNote extends StatelessWidget {
       );
     }
     final due = rental.paymentDueBy;
-    if (rental.status != RentalStatus.confirmed || due == null) {
+    if (!payEnabled || rental.status != RentalStatus.confirmed || due == null) {
       return const SizedBox.shrink();
     }
     return Text(

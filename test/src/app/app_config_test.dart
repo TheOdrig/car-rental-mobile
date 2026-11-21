@@ -19,4 +19,13 @@ void main() {
       );
     });
   });
+
+  group('AppConfig pay flag (D-20)', () {
+    test('is off by default', () {
+      expect(
+        AppConfig(apiBaseUri: Uri.parse('http://x.test')).payEnabled,
+        false,
+      );
+    });
+  });
 }

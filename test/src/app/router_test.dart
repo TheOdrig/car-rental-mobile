@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:car_rental_mobile/src/app/app_config.dart';
 import 'package:car_rental_mobile/src/app/car_rental_app.dart';
 import 'package:car_rental_mobile/src/app/composition.dart';
 import 'package:car_rental_mobile/src/app/main_shell.dart';
 import 'package:car_rental_mobile/src/app/router.dart';
+import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/auth/application/forgot_password_cubit.dart';
 import 'package:car_rental_mobile/src/features/auth/application/login_cubit.dart';
 import 'package:car_rental_mobile/src/features/auth/application/register_cubit.dart';
@@ -19,11 +21,19 @@ import 'package:car_rental_mobile/src/features/catalog/application/car_list_cubi
 import 'package:car_rental_mobile/src/features/catalog/application/filter_options_cubit.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_repository.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rentals_changes.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+import 'package:car_rental_mobile/src/features/rentals/domain/rental_repository.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/fake_catalog_repository.dart';
+import '../../support/fake_rental_repository.dart';
 
 class _FakeRepository implements AuthRepository {
   _FakeRepository({this.restored});
@@ -62,6 +72,7 @@ void _registerFactories(
   _FakeRepository repository,
   SessionCubit session,
   CatalogRepository catalog,
+  RentalRepository rentals,
 ) {
   sl
     ..registerSingleton<CatalogRepository>(catalog)
@@ -84,6 +95,36 @@ void _registerFactories(
         carId: id,
         clock: () => DateTime.utc(2027, 3, 10, 12),
       ),
+    )
+    ..registerSingleton<AppConfig>(
+      AppConfig(apiBaseUri: Uri.parse('http://api.test')),
+    )
+    ..registerSingleton<RentalsChanges>(RentalsChanges())
+    ..registerFactory<RentalListCubit>(
+      () => RentalListCubit(
+        repository: rentals,
+        changes: sl<RentalsChanges>(),
+        clock: () => DateTime.utc(2027, 3, 10, 12),
+      ),
+    )
+    ..registerFactoryParam<RentalDetailCubit, int, void>(
+      (id, _) => RentalDetailCubit(
+        repository: rentals,
+        changes: sl<RentalsChanges>(),
+        rentalId: id,
+        clock: () => DateTime.utc(2027, 3, 10, 12),
+      ),
+    )
+    ..registerFactoryParam<RentalRequestCubit, RentalRequestArgs, void>(
+      (args, _) => RentalRequestCubit(
+        catalog: catalog,
+        rentals: rentals,
+        changes: sl<RentalsChanges>(),
+        carId: args.carId,
+        start: args.start,
+        end: args.end,
+        clock: () => DateTime.utc(2027, 3, 10, 12),
+      ),
     );
 }
 
@@ -102,6 +143,9 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
 }
 
 Uri _uri(String location) => Uri.parse(location);
+
+final _start = DateTime(2027, 3, 12);
+final _end = DateTime(2027, 3, 15);
 
 void main() {
   group('resolveRedirect', () {
@@ -190,16 +234,44 @@ void main() {
     });
   });
 
+  group('resolveRedirect rentals (RNT-03)', () {
+    test('a signed-out session is sent to login from a rental detail', () {
+      expect(
+        resolveRedirect(const SessionState.signedOut(), _uri('/rentals/5')),
+        '/login?from=%2Frentals%2F5',
+      );
+      expect(
+        resolveRedirect(const SessionState.signedOut(), _uri('/rentals')),
+        isNull,
+      );
+    });
+
+    test('a signed-in session is never redirected from rental routes', () {
+      for (final path in ['/rentals', '/rentals/5', '/cars/5/request']) {
+        expect(
+          resolveRedirect(
+            SessionState.signedIn(const UserProfile(username: 'jane')),
+            _uri(path),
+          ),
+          isNull,
+          reason: path,
+        );
+      }
+    });
+  });
+
   group('app router', () {
     late SessionCubit session;
     late StreamController<void> signedOut;
     late GoRouter router;
     late FakeCatalogRepository catalog;
+    late FakeRentalRepository rentals;
 
     setUp(() async {
       await sl.reset();
       signedOut = StreamController<void>.broadcast();
       catalog = FakeCatalogRepository();
+      rentals = FakeRentalRepository();
     });
 
     tearDown(() async {
@@ -222,7 +294,7 @@ void main() {
         repository: repository,
         signedOut: signedOut.stream,
       );
-      _registerFactories(repository, session, catalog);
+      _registerFactories(repository, session, catalog, rentals);
       router = buildRouter(session: session);
       await tester.pumpWidget(CarRentalApp(router: router, session: session));
       unawaited(session.restore());
@@ -345,7 +417,7 @@ void main() {
       await logIn(tester);
 
       expect(find.text(AuthCopy.loginTitle), findsNothing);
-      expect(find.text('Coming soon.'), findsOneWidget);
+      expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
       expect(topLocation(router), AppRoutes.rentals);
     });
 
@@ -430,15 +502,15 @@ void main() {
       await pumpApp(tester);
       await tester.pumpAndSettle();
 
-      router.go(AppRoutes.rentalRequest(101));
+      router.go(AppRoutes.rentalRequest(101, start: _start, end: _end));
       await tester.pumpAndSettle();
       expect(find.text(AuthCopy.loginTitle), findsOneWidget);
-      expect(find.text('Coming soon.'), findsNothing);
+      expect(find.text(RentalsCopy.checkoutTitle), findsNothing);
 
       await logIn(tester);
 
       expect(topLocation(router), '/cars/101/request');
-      expect(find.text('Coming soon.'), findsOneWidget);
+      expect(find.text(RentalsCopy.checkoutTitle), findsOneWidget);
       expect(router.canPop(), isTrue);
 
       await tester.tap(find.byType(BackButton));
@@ -485,16 +557,16 @@ void main() {
       }
     });
 
-    testWidgets('a signed-in user opens the rental request placeholder', (
+    testWidgets('a signed-in user opens the rental request page', (
       tester,
     ) async {
       await pumpApp(tester, restored: const UserProfile(username: 'jane'));
       await tester.pumpAndSettle();
 
-      router.go(AppRoutes.rentalRequest(101));
+      router.go(AppRoutes.rentalRequest(101, start: _start, end: _end));
       await tester.pumpAndSettle();
 
-      expect(find.text('Request Rental'), findsOneWidget);
+      expect(find.text(RentalsCopy.checkoutTitle), findsOneWidget);
       expect(find.text(AuthCopy.loginTitle), findsNothing);
     });
 
@@ -609,7 +681,7 @@ void main() {
       (tester) async {
         await pumpApp(tester, restored: const UserProfile(username: 'jane'));
         await tester.pumpAndSettle();
-        router.go(AppRoutes.rentalRequest(101));
+        router.go(AppRoutes.rentalRequest(101, start: _start, end: _end));
         await tester.pumpAndSettle();
 
         signedOut.add(null);
@@ -639,6 +711,209 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(AuthCopy.forgotTitle), findsOneWidget);
       expect(find.text(AuthProposedCopy.resetInBrowserNote), findsOneWidget);
+    });
+
+    group('rentals S4', () {
+      const jane = UserProfile(username: 'jane');
+
+      Rental created() => Rental(
+        id: 1042,
+        car: const RentalCar(id: 101, brand: 'Toyota', model: 'Corolla'),
+        startDate: _start,
+        endDate: _end,
+        days: 4,
+        dailyPrice: 49.14,
+        totalPrice: 196.56,
+        currency: 'USD',
+        status: RentalStatus.requested,
+        createTime: DateTime.now(),
+      );
+
+      testWidgets('RNT-03 the Rentals tab lists the signed-in rentals', (
+        tester,
+      ) async {
+        rentals.onMine = () async => [rentalRequested, rentalConfirmedPayable];
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(ShellCopy.rentalsTab));
+        await tester.pumpAndSettle();
+
+        expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
+        expect(find.text('CR-001042'), findsOneWidget);
+        await reveal(tester, find.text('CR-001041'));
+        expect(find.text('CR-001041'), findsOneWidget);
+        expect(find.text(AuthCopy.loginButton), findsNothing);
+        expect(rentals.mineCalls, 1);
+      });
+
+      testWidgets(
+        'a guest keeps the sign-in prompt and makes no rentals call',
+        (tester) async {
+          await pumpApp(tester);
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text(ShellCopy.rentalsTab));
+          await tester.pumpAndSettle();
+
+          expect(find.text(AuthCopy.loginButton), findsOneWidget);
+          expect(find.text(RentalsCopy.rentalsTitle), findsNothing);
+          expect(rentals.mineCalls, 0);
+        },
+      );
+
+      testWidgets('a list card opens the detail and back returns to the list', (
+        tester,
+      ) async {
+        rentals.onMine = () async => [rentalRequested];
+        rentals.onRental = (_) async => rentalRequested;
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(ShellCopy.rentalsTab));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('CR-001042'));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), '/rentals/1042');
+        expect(find.text('Rental CR-001042'), findsOneWidget);
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.rentals);
+        expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
+      });
+
+      testWidgets(
+        'the rental detail route is protected and returns after login',
+        (tester) async {
+          rentals.onRental = (_) async => rentalRequested;
+          await pumpApp(tester);
+          await tester.pumpAndSettle();
+
+          router.go(AppRoutes.rentalDetail(1042));
+          await tester.pumpAndSettle();
+          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+          expect(rentals.rentalCalls, 0);
+
+          await logIn(tester);
+
+          expect(topLocation(router), '/rentals/1042');
+          expect(find.text('Rental CR-001042'), findsOneWidget);
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals);
+        },
+      );
+
+      testWidgets('an invalid rental id falls back to the Rentals tab', (
+        tester,
+      ) async {
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+
+        for (final path in ['/rentals/abc', '/rentals/0', '/rentals/007']) {
+          router.go(path);
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals, reason: path);
+        }
+      });
+
+      testWidgets('AUT-03 a forced sign-out on the detail redirects to login', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalRequested;
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        router.go(AppRoutes.rentalDetail(1042));
+        await tester.pumpAndSettle();
+        expect(find.text('Rental CR-001042'), findsOneWidget);
+
+        signedOut.add(null);
+        await tester.pumpAndSettle();
+
+        expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+      });
+
+      testWidgets(
+        'RNT-01 back stack: detail, request, success, rental detail',
+        (tester) async {
+          rentals.onRequest = (_) async => created();
+          rentals.onMine = () async => [created()];
+          rentals.onRental = (_) async => created();
+          await pumpApp(tester, restored: jane);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Toyota Corolla'));
+          await tester.pumpAndSettle();
+          unawaited(
+            router.push<void>(
+              AppRoutes.rentalRequest(101, start: _start, end: _end),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(RentalsCopy.checkoutTitle), findsOneWidget);
+
+          await reveal(tester, find.text(RentalsCopy.requestRental));
+          await tester.tap(find.text(RentalsCopy.requestRental));
+          await tester.pumpAndSettle();
+          expect(find.text(RentalsCopy.successTitle), findsOneWidget);
+          expect(find.byType(BackButton), findsNothing);
+          expect(rentals.requests, hasLength(1));
+
+          await reveal(tester, find.text(RentalsCopy.viewBookingDetails));
+          await tester.tap(find.text(RentalsCopy.viewBookingDetails));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), '/rentals/1042');
+          expect(find.text('Rental CR-001042'), findsOneWidget);
+
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(topLocation(router), AppRoutes.rentals);
+          expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
+          expect(find.text('CR-001042'), findsOneWidget);
+        },
+      );
+
+      testWidgets('request back returns to the car detail without sending', (
+        tester,
+      ) async {
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Toyota Corolla'));
+        await tester.pumpAndSettle();
+        unawaited(
+          router.push<void>(
+            AppRoutes.rentalRequest(101, start: _start, end: _end),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), AppRoutes.carDetail(101));
+        expect(rentals.requests, isEmpty);
+      });
+
+      testWidgets('Return to Home from success goes to the car list', (
+        tester,
+      ) async {
+        rentals.onRequest = (_) async => created();
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        router.go(AppRoutes.rentalRequest(101, start: _start, end: _end));
+        await tester.pumpAndSettle();
+        await reveal(tester, find.text(RentalsCopy.requestRental));
+        await tester.tap(find.text(RentalsCopy.requestRental));
+        await tester.pumpAndSettle();
+
+        await reveal(tester, find.text(RentalsCopy.returnToHome));
+        await tester.tap(find.text(RentalsCopy.returnToHome));
+        await tester.pumpAndSettle();
+
+        expect(topLocation(router), AppRoutes.home);
+        expect(find.text(CatalogCopy.listTitle), findsOneWidget);
+      });
     });
   });
 }

@@ -39,6 +39,7 @@ class RentalListScreen extends StatelessWidget {
     required this.onKeepRental,
     required this.onConfirmCancel,
     this.onRefresh,
+    this.payEnabled = true,
     super.key,
   });
 
@@ -51,6 +52,7 @@ class RentalListScreen extends StatelessWidget {
   final VoidCallback onKeepRental;
   final VoidCallback onConfirmCancel;
   final Future<void> Function()? onRefresh;
+  final bool payEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +172,7 @@ class RentalListScreen extends StatelessWidget {
             RentalSummaryCard(
               rental: shown[i],
               today: state.today,
+              payEnabled: payEnabled,
               onOpen: () => onOpenRental(shown[i]),
               onAction: (action) => onAction(action, shown[i]),
             ),
@@ -359,6 +362,7 @@ class RentalSummaryCard extends StatelessWidget {
     required this.today,
     required this.onOpen,
     required this.onAction,
+    this.payEnabled = true,
     super.key,
   });
 
@@ -366,6 +370,7 @@ class RentalSummaryCard extends StatelessWidget {
   final DateTime today;
   final VoidCallback onOpen;
   final ValueChanged<RentalAction> onAction;
+  final bool payEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -375,8 +380,12 @@ class RentalSummaryCard extends StatelessWidget {
     final car = rental.car;
     final name = car?.name ?? '';
     final active = rental.status == RentalStatus.inUse;
-    final actions = actionsFor(rental, today);
+    final actions = [
+      for (final action in actionsFor(rental, today))
+        if (payEnabled || action != RentalAction.pay) action,
+    ];
     final payClosed =
+        payEnabled &&
         rental.status == RentalStatus.confirmed &&
         !isPaymentWindowOpen(rental.paymentOpensOn, today);
     final opensOn = rental.paymentOpensOn;
@@ -490,7 +499,7 @@ class RentalSummaryCard extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      RentalPaymentNote(rental: rental),
+                      RentalPaymentNote(rental: rental, payEnabled: payEnabled),
                     ],
                   ),
                 ),

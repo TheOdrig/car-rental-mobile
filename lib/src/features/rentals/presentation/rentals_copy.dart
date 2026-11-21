@@ -55,6 +55,9 @@ abstract final class RentalsCopy {
       'Too many attempts. Please try again in $seconds '
       'second${seconds == 1 ? '' : 's'}.';
 
+  static const rateLimitedGeneric =
+      'Too many attempts. Please wait a moment and try again.';
+
   static const successTitle = 'Booking requested';
   static const successSubtitle =
       'Your rental request has been submitted and is waiting for '

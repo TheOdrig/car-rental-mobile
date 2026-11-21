@@ -39,6 +39,7 @@ class RentalDetailScreen extends StatelessWidget {
     required this.onPay,
     required this.onOpenCar,
     this.onRefresh,
+    this.payEnabled = true,
     super.key,
   });
 
@@ -53,6 +54,7 @@ class RentalDetailScreen extends StatelessWidget {
   final VoidCallback onPay;
   final ValueChanged<int> onOpenCar;
   final Future<void> Function()? onRefresh;
+  final bool payEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +137,7 @@ class _ReadyBody extends StatelessWidget {
         rental.pickupNotes != null ||
         rental.returnNotes != null;
     final showPayment =
-        rental.status == RentalStatus.confirmed ||
+        (screen.payEnabled && rental.status == RentalStatus.confirmed) ||
         (rental.status != RentalStatus.requested &&
             rental.status != RentalStatus.cancelled &&
             rental.isPaymentSecured);
@@ -191,7 +193,12 @@ class _ReadyBody extends StatelessWidget {
         ],
         if (showPayment) ...[
           const SizedBox(height: 16),
-          _PaymentCard(rental: rental, today: state.today, onPay: screen.onPay),
+          _PaymentCard(
+            rental: rental,
+            today: state.today,
+            payEnabled: screen.payEnabled,
+            onPay: screen.onPay,
+          ),
         ],
         const SizedBox(height: 16),
         SectionCard(
@@ -285,25 +292,29 @@ class _PaymentCard extends StatelessWidget {
   const _PaymentCard({
     required this.rental,
     required this.today,
+    required this.payEnabled,
     required this.onPay,
   });
 
   final Rental rental;
   final DateTime today;
+  final bool payEnabled;
   final VoidCallback onPay;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final payable =
-        rental.status == RentalStatus.confirmed && !rental.isPaymentSecured;
+        payEnabled &&
+        rental.status == RentalStatus.confirmed &&
+        !rental.isPaymentSecured;
     final open = isPaymentWindowOpen(rental.paymentOpensOn, today);
     final opensOn = rental.paymentOpensOn;
     return SectionCard(
       title: RentalsCopy.paymentTitle,
       icon: Icons.credit_card,
       children: [
-        RentalPaymentNote(rental: rental),
+        RentalPaymentNote(rental: rental, payEnabled: payEnabled),
         if (payable) ...[
           const SizedBox(height: 12),
           FilledButton(

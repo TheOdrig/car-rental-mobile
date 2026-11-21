@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:car_rental_mobile/src/app/app_config.dart';
 import 'package:car_rental_mobile/src/app/composition.dart';
 import 'package:car_rental_mobile/src/app/main_shell.dart';
 import 'package:car_rental_mobile/src/features/auth/application/forgot_password_cubit.dart';
@@ -17,7 +18,12 @@ import 'package:car_rental_mobile/src/features/catalog/domain/calendar_dates.dar
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_detail_page.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/car_list_page.dart';
 import 'package:car_rental_mobile/src/features/home/presentation/account_placeholder.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_placeholder.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_page.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_list_page.dart';
+import 'package:car_rental_mobile/src/features/rentals/presentation/rental_request_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -32,14 +38,21 @@ abstract final class AppRoutes {
   static const account = '/account';
   static const carDetailPattern = '/cars/:id';
   static const rentalRequestPattern = '/cars/:id/request';
+  static const rentalDetailPattern = '/rentals/:id';
   static const fromParam = 'from';
 
   static const _authRoutes = {login, register, forgotPassword};
 
-  static final _protected = RegExp(r'^/cars/[1-9][0-9]*/request$');
+  static final _protected = RegExp(
+    r'^(/cars/[1-9][0-9]*/request|/rentals/[1-9][0-9]*)$',
+  );
   static final _carId = RegExp(r'^[1-9][0-9]*$');
 
   static bool isCarId(String? value) => value != null && _carId.hasMatch(value);
+
+  static bool isRentalId(String? value) => isCarId(value);
+
+  static String rentalDetail(int id) => '/rentals/$id';
 
   static bool isAuthRoute(String path) => _authRoutes.contains(path);
 
@@ -138,7 +151,20 @@ GoRouter buildRouter({required SessionCubit session}) {
                 builder: (context, state) => _TabGate(
                   title: ShellCopy.rentalsTab,
                   location: state.uri.toString(),
-                  signedIn: const RentalsPlaceholder(),
+                  signedIn: BlocProvider<RentalListCubit>(
+                    create: (_) => sl<RentalListCubit>()..load(),
+                    child: RentalListPage(
+                      payEnabled: sl<AppConfig>().payEnabled,
+                      onBrowseCars: () => context.go(AppRoutes.home),
+                      onOpenRental: (id) => unawaited(
+                        context.push<void>(AppRoutes.rentalDetail(id)),
+                      ),
+                      onOpenCar: (id) => unawaited(
+                        context.push<void>(AppRoutes.carDetail(id)),
+                      ),
+                      onPay: (_) {},
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -202,7 +228,55 @@ GoRouter buildRouter({required SessionCubit session}) {
             AppRoutes.isCarId(state.pathParameters['id'])
             ? null
             : AppRoutes.home,
-        builder: (context, state) => const RentalRequestPlaceholderPage(),
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          final args = RentalRequestArgs(
+            carId: id,
+            start: parseApiDate(state.uri.queryParameters['start']),
+            end: parseApiDate(state.uri.queryParameters['end']),
+          );
+          return BlocProvider<RentalRequestCubit>(
+            create: (_) => sl<RentalRequestCubit>(param1: args)..load(),
+            child: RentalRequestPage(
+              onBack: () =>
+                  context.canPop() ? context.pop() : context.go(AppRoutes.home),
+              onBrowseCars: () => context.go(AppRoutes.home),
+              onChooseDifferentDates: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.carDetail(id)),
+              onOpenRentals: () => context.go(AppRoutes.rentals),
+              onViewRental: (rentalId) {
+                context.go(AppRoutes.rentals);
+                unawaited(context.push<void>(AppRoutes.rentalDetail(rentalId)));
+              },
+              onReturnHome: () => context.go(AppRoutes.home),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.rentalDetailPattern,
+        redirect: (context, state) =>
+            AppRoutes.isRentalId(state.pathParameters['id'])
+            ? null
+            : AppRoutes.rentals,
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return BlocProvider<RentalDetailCubit>(
+            create: (_) => sl<RentalDetailCubit>(param1: id)..load(),
+            child: RentalDetailPage(
+              payEnabled: sl<AppConfig>().payEnabled,
+              onBack: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.rentals),
+              onOpenRentals: () => context.go(AppRoutes.rentals),
+              onBrowseCars: () => context.go(AppRoutes.home),
+              onOpenCar: (carId) =>
+                  unawaited(context.push<void>(AppRoutes.carDetail(carId))),
+              onPay: (_) {},
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -304,6 +378,11 @@ void _returnToTarget(GoRouter router, String? from) {
   final path = Uri.parse(target).path;
   final request = RegExp(r'^/cars/([1-9][0-9]*)/request$').firstMatch(path);
   final detail = RegExp(r'^/cars/([1-9][0-9]*)$').firstMatch(path);
+  if (RegExp(r'^/rentals/[1-9][0-9]*$').hasMatch(path)) {
+    router.go(AppRoutes.rentals);
+    unawaited(router.push<void>(target));
+    return;
+  }
   if (request == null && detail == null) {
     router.go(target);
     return;
