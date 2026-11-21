@@ -15,6 +15,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 const paymentPollCap = Duration(seconds: 30);
 const paymentPollInitial = Duration(seconds: 1);
 const paymentPollMax = Duration(seconds: 4);
+const paymentFailureConfirm = Duration(seconds: 10);
 
 Duration paymentPollDelay(int attempt) {
   final millis = paymentPollInitial.inMilliseconds * math.pow(2, attempt);
@@ -138,7 +139,7 @@ class PayRentalCubit extends Cubit<PayRentalState> {
           ),
         );
       } on Object {
-        outcome = const PaymentSheetFailed();
+        outcome = const PaymentSheetFailed(uncertain: true);
       }
       if (isClosed) return;
       switch (outcome) {
@@ -155,6 +156,9 @@ class PayRentalCubit extends Cubit<PayRentalState> {
               sheetDismissed: true,
             ),
           );
+        case PaymentSheetFailed(uncertain: true):
+          _emit(PayRentalState(rentalId: rentalId, step: PayStep.processing));
+          await _confirmSecuredOrBack(intent);
         case PaymentSheetFailed(:final message):
           _emit(
             PayRentalState(
@@ -244,6 +248,9 @@ class PayRentalCubit extends Cubit<PayRentalState> {
     } on PaymentConflictFailure {
       await _afterConflict();
       return;
+    } on PaymentNotConfirmedFailure {
+      await _afterNotConfirmed();
+      return;
     } on PaymentFailure catch (failure) {
       if (isClosed) return;
       _emit(_blockedBy(failure));
@@ -296,7 +303,7 @@ class PayRentalCubit extends Cubit<PayRentalState> {
     if (rental.status == RentalStatus.requested) {
       return _blocked(PayBlockReason.notConfirmed);
     }
-    if (!isPaymentWindowOpen(rental.paymentOpensOn, dayOf(_clock()))) {
+    if (!isPaymentWindowOpen(rental.paymentOpensOn, dayOf(_clock().toUtc()))) {
       return _blocked(
         PayBlockReason.windowNotOpen,
         opensOn: rental.paymentOpensOn,
@@ -307,22 +314,81 @@ class PayRentalCubit extends Cubit<PayRentalState> {
 
   Future<void> _afterConflict() async {
     _changes.notify(source: this);
-    var reason = PayBlockReason.alreadyPaid;
+    Rental? rental;
+    try {
+      rental = await _rentals.rental(rentalId);
+    } on Object {
+      rental = null;
+    }
+    if (isClosed) return;
+    if (rental != null && rental.status == RentalStatus.cancelled) {
+      _emit(_blocked(PayBlockReason.rentalCancelled));
+      return;
+    }
+    var secured = rental?.isPaymentSecured ?? false;
+    if (!secured) {
+      try {
+        secured = (await _payments.getPayment(rentalId)).status.isSecured;
+      } on Object {
+        secured = false;
+      }
+    }
+    if (isClosed) return;
+    _emit(
+      _blocked(
+        secured ? PayBlockReason.alreadyPaid : PayBlockReason.unavailable,
+      ),
+    );
+  }
+
+  Future<void> _afterNotConfirmed() async {
+    var reason = PayBlockReason.notConfirmed;
     try {
       final rental = await _rentals.rental(rentalId);
       if (rental.status == RentalStatus.cancelled) {
         reason = PayBlockReason.rentalCancelled;
       }
     } on Object {
-      reason = PayBlockReason.alreadyPaid;
+      reason = PayBlockReason.notConfirmed;
     }
     if (isClosed) return;
     _emit(_blocked(reason));
   }
 
+  Future<void> _confirmSecuredOrBack(PaymentIntent intent) async {
+    try {
+      final summary = await _payments.getPayment(rentalId);
+      if (isClosed) return;
+      if (summary.status.isSecured) {
+        _authorized();
+        return;
+      }
+    } on PaymentNotFoundFailure {
+      if (isClosed) return;
+    } on Object {
+      if (isClosed) return;
+      _emit(
+        PayRentalState(rentalId: rentalId, step: PayStep.statusUnreachable),
+      );
+      return;
+    }
+    _emit(
+      PayRentalState(
+        rentalId: rentalId,
+        step: PayStep.ready,
+        intent: intent,
+        payBy: _payBy,
+        sheetFailed: true,
+      ),
+    );
+    return;
+  }
+
   Future<void> _poll() async {
     final started = _clock();
     var attempt = 0;
+    DateTime? firstFailedAt;
+    PaymentSummary? lastFailed;
     while (true) {
       PaymentSummary summary;
       try {
@@ -340,23 +406,39 @@ class PayRentalCubit extends Cubit<PayRentalState> {
         return;
       }
       if (summary.status == RentalPaymentStatus.failed) {
-        _emit(
-          PayRentalState(
-            rentalId: rentalId,
-            step: PayStep.failed,
-            failureReason: summary.failureReason,
-          ),
-        );
-        return;
+        final first = firstFailedAt;
+        if (first == null) {
+          firstFailedAt = _clock();
+        } else if (_clock().difference(first) >= paymentFailureConfirm) {
+          _emit(_failedState(summary));
+          return;
+        }
+        lastFailed = summary;
+      } else {
+        firstFailedAt = null;
+        lastFailed = null;
       }
       if (_clock().difference(started) >= paymentPollCap) {
-        _emit(PayRentalState(rentalId: rentalId, step: PayStep.confirming));
+        final failed = lastFailed;
+        _emit(
+          failed == null
+              ? PayRentalState(rentalId: rentalId, step: PayStep.confirming)
+              : _failedState(failed),
+        );
         return;
       }
       await _delay(paymentPollDelay(attempt));
       attempt++;
       if (isClosed) return;
     }
+  }
+
+  PayRentalState _failedState(PaymentSummary summary) {
+    return PayRentalState(
+      rentalId: rentalId,
+      step: PayStep.failed,
+      failureReason: summary.failureReason,
+    );
   }
 
   void _authorized() {

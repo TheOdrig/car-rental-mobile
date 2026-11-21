@@ -24,9 +24,10 @@ final class PaymentSheetDismissed extends PaymentSheetOutcome {
 }
 
 final class PaymentSheetFailed extends PaymentSheetOutcome {
-  const PaymentSheetFailed({this.message});
+  const PaymentSheetFailed({this.message, this.uncertain = false});
 
   final String? message;
+  final bool uncertain;
 }
 
 abstract interface class PaymentSheetGateway {

@@ -42,7 +42,7 @@ class StripePaymentSheetGateway implements PaymentSheetGateway {
     } on StripeException catch (exception) {
       return mapStripeFailure(exception);
     } on PlatformException {
-      return const PaymentSheetFailed();
+      return const PaymentSheetFailed(uncertain: true);
     }
   }
 }

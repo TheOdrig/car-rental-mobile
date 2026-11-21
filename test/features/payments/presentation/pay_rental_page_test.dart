@@ -347,8 +347,16 @@ void main() {
         [PaymentsCopy.notConfirmedTitle, PaymentsCopy.notConfirmedMessage],
       ),
       'already paid': (
-        () => paymentFailure(const PaymentConflictFailure()),
+        () {
+          payments.onPayment = (_) async =>
+              summaryOf(RentalPaymentStatus.captured);
+          return paymentFailure<PaymentIntent>(const PaymentConflictFailure());
+        },
         [PaymentsCopy.settledTitle, PaymentsCopy.settledMessage],
+      ),
+      'a 409 that is not secured': (
+        () => paymentFailure(const PaymentConflictFailure()),
+        [PaymentsCopy.unavailableTitle, PaymentsCopy.unavailableMessage],
       ),
       'not found': (
         () => paymentFailure(const PaymentNotFoundFailure()),

@@ -216,9 +216,11 @@ void main() {
       },
     );
 
-    test('D-24 any other 409 shows Already paid', () async {
+    test('D-26 a 409 with a secured rental shows Already paid', () async {
       payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
-      rentals.onRental = (_) async => rentalPayUnpaid;
+      var reads = 0;
+      rentals.onRental = (_) async =>
+          ++reads == 1 ? rentalPayUnpaid : rentalPayAuthorized;
       final cubit = build();
 
       await cubit.prepare();
@@ -226,18 +228,94 @@ void main() {
       expect(cubit.state.block, PayBlockReason.alreadyPaid);
     });
 
-    test('D-24 a failing re-read still shows Already paid', () async {
+    test('D-26 a 409 whose payment reads secured shows Already paid', () async {
       payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
-      var reads = 0;
-      rentals.onRental = (_) {
-        if (++reads == 1) return Future.value(rentalPayUnpaid);
-        return rentalFailure(const RentalNetworkFailure());
-      };
+      statuses([summaryOf(RentalPaymentStatus.captured)]);
       final cubit = build();
 
       await cubit.prepare();
 
       expect(cubit.state.block, PayBlockReason.alreadyPaid);
+    });
+
+    test('D-26 any other 409 shows the unavailable try-again block', () async {
+      payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
+      for (final result in <Object>[
+        summaryOf(RentalPaymentStatus.refunded),
+        summaryOf(RentalPaymentStatus.pending),
+        const PaymentNotFoundFailure(),
+        const PaymentUncertainFailure(),
+      ]) {
+        statuses([result]);
+        final cubit = build();
+
+        await cubit.prepare();
+
+        expect(
+          cubit.state.block,
+          PayBlockReason.unavailable,
+          reason: '$result',
+        );
+      }
+    });
+
+    test(
+      'D-26 a failing rental re-read falls back to the payment read',
+      () async {
+        payments.onIntent = (_) =>
+            paymentFailure(const PaymentConflictFailure());
+        var reads = 0;
+        rentals.onRental = (_) {
+          if (++reads == 1) return Future.value(rentalPayUnpaid);
+          return rentalFailure(const RentalNetworkFailure());
+        };
+        statuses([summaryOf(RentalPaymentStatus.authorized)]);
+        final cubit = build();
+
+        await cubit.prepare();
+
+        expect(cubit.state.block, PayBlockReason.alreadyPaid);
+      },
+    );
+
+    test(
+      'a not-confirmed answer on a cancelled rental shows Rental Cancelled',
+      () async {
+        payments.onIntent = (_) =>
+            paymentFailure(const PaymentNotConfirmedFailure());
+        var reads = 0;
+        rentals.onRental = (_) async =>
+            ++reads == 1 ? rentalPayUnpaid : rentalPayCancelledReleased;
+        final cubit = build();
+
+        await cubit.prepare();
+
+        expect(cubit.state.block, PayBlockReason.rentalCancelled);
+      },
+    );
+
+    test('a not-confirmed answer otherwise stays not confirmed', () async {
+      payments.onIntent = (_) =>
+          paymentFailure(const PaymentNotConfirmedFailure());
+      final cubit = build();
+
+      await cubit.prepare();
+
+      expect(cubit.state.block, PayBlockReason.notConfirmed);
+    });
+
+    test('D-16 the window preflight uses the UTC day', () async {
+      rentals.onRental = (_) async => rentalPayLater;
+      now = DateTime.utc(2027, 3, 14, 23, 30);
+      final cubit = build();
+
+      await cubit.prepare();
+      expect(cubit.state.block, PayBlockReason.windowNotOpen);
+
+      now = DateTime.utc(2027, 3, 15, 0, 30);
+      intentIs(intentOf());
+      await cubit.prepare();
+      expect(cubit.state.step, PayStep.ready);
     });
 
     test(
@@ -437,16 +515,94 @@ void main() {
       expect(payments.paymentCalls, 0);
     });
 
-    test('a gateway that throws is a failed sheet', () async {
+    test('a gateway that throws reads the status once, then reopens', () async {
       final cubit = await ready();
+      statuses([pending()]);
       gateway.gate = Completer<PaymentSheetOutcome>();
       final run = cubit.pay();
       gateway.gate!.completeError(StateError('boom'));
       await run;
 
+      expect(payments.paymentCalls, 1);
       expect(cubit.state.step, PayStep.ready);
       expect(cubit.state.sheetFailed, isTrue);
     });
+
+    test(
+      'a thrown sheet whose payment is secured goes to authorized',
+      () async {
+        final cubit = await ready();
+        statuses([authorized()]);
+        gateway.outcome = const PaymentSheetFailed(uncertain: true);
+
+        await cubit.pay();
+
+        expect(cubit.state.step, PayStep.authorized);
+      },
+    );
+
+    test(
+      'a thrown sheet with an unreadable status is status-unreachable',
+      () async {
+        final cubit = await ready();
+        statuses([const PaymentUncertainFailure()]);
+        gateway.outcome = const PaymentSheetFailed(uncertain: true);
+
+        await cubit.pay();
+
+        expect(cubit.state.step, PayStep.statusUnreachable);
+      },
+    );
+
+    test('a Stripe decline makes no status read', () async {
+      final cubit = await ready();
+      gateway.outcome = const PaymentSheetFailed(message: 'Declined');
+
+      await cubit.pay();
+
+      expect(payments.paymentCalls, 0);
+    });
+
+    test(
+      'a FAILED read that turns secured on the next read is authorized',
+      () async {
+        final cubit = await ready();
+        statuses([summaryOf(RentalPaymentStatus.failed), authorized()]);
+
+        await cubit.pay();
+
+        expect(cubit.state.step, PayStep.authorized);
+      },
+    );
+
+    test('FAILED is final only after two reads 10 s apart', () async {
+      final cubit = await ready();
+      statuses([summaryOf(RentalPaymentStatus.failed, failureReason: 'No')]);
+
+      await cubit.pay();
+
+      expect(cubit.state.step, PayStep.failed);
+      final elapsed = delays.fold<Duration>(Duration.zero, (a, b) => a + b);
+      expect(elapsed, greaterThanOrEqualTo(paymentFailureConfirm));
+      expect(payments.paymentCalls, greaterThan(2));
+    });
+
+    test(
+      'a FAILED read that goes back to pending resets the confirmation',
+      () async {
+        final cubit = await ready();
+        statuses([
+          summaryOf(RentalPaymentStatus.failed),
+          pending(),
+          summaryOf(RentalPaymentStatus.failed),
+          authorized(),
+        ]);
+
+        await cubit.pay();
+
+        expect(cubit.state.step, PayStep.authorized);
+      },
+    );
 
     test('PAY-02 no second sheet opens while one is in progress', () async {
       final cubit = await ready();
