@@ -11,6 +11,9 @@ abstract final class DamagesCopy {
   static const listErrorMessage =
       'Please try again later or contact support if the problem persists.';
   static const tryAgain = 'Try again';
+  static const unexpectedError = 'An unexpected error occurred';
+  static const closePhoto = 'Close photo';
+  static const openPhoto = 'Open photo';
 
   static const detailTitle = 'Damage Report';
   static String reportedOn(String date) => 'Reported on $date';

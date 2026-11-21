@@ -24,17 +24,18 @@ class DamageDisputeErrors {
   bool get isEmpty => reason == null && comments == null;
 }
 
+String? disputeIssueText(DisputeIssue? issue) => switch (issue) {
+  DisputeIssue.reasonRequired => DamagesCopy.reasonRequired,
+  DisputeIssue.reasonTooLong => DamagesCopy.reasonTooLong,
+  DisputeIssue.commentsTooLong => DamagesCopy.commentsTooLong,
+  null => null,
+};
+
 DamageDisputeErrors validateDispute(DamageDisputeFormData form) {
-  final reason = form.reason.trim();
+  final issues = checkDispute(reason: form.reason, comments: form.comments);
   return DamageDisputeErrors(
-    reason: reason.isEmpty
-        ? DamagesCopy.reasonRequired
-        : reason.length > maxDisputeReasonLength
-        ? DamagesCopy.reasonTooLong
-        : null,
-    comments: form.comments.length > maxDisputeCommentsLength
-        ? DamagesCopy.commentsTooLong
-        : null,
+    reason: disputeIssueText(issues.reason),
+    comments: disputeIssueText(issues.comments),
   );
 }
 
