@@ -4,6 +4,9 @@ import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/forgot-password/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/login/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/register/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-list/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-request/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_models.dart';
 
 const previewSha = String.fromEnvironment(
@@ -18,6 +21,9 @@ final galleryScreens = <GalleryScreen>[
   loginScreen,
   registerScreen,
   forgotPasswordScreen,
+  rentalRequestScreen,
+  rentalListScreen,
+  rentalDetailScreen,
 ];
 
 const blockedResetPassword = BlockedScreen(
@@ -76,14 +82,85 @@ const openQuestions = <OpenQuestion>[
         'gives no price bounds.',
     blocks: [],
   ),
+  OpenQuestion(
+    id: 'O-06',
+    question:
+        'Optional note to the administrator on the rental request (rule '
+        'RNT-06). The web checkout has it (max 1000 characters) and the API '
+        'RentalRequest.notes accepts it; the decisions do not mention it. '
+        'Affects rental-request.',
+    recommended:
+        'Include it as the web does: optional, 1000 characters, shown on the '
+        'rental detail as "Your Booking Note".',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-07',
+    question:
+        'Cancel on a Confirmed rental (rule RNT-07). The API allows '
+        'cancelling REQUESTED and CONFIRMED (a Confirmed cancel releases or '
+        'refunds the payment); the web offers Cancel only on Requested. '
+        'Affects rental-detail and rental-list.',
+    recommended:
+        'Requested only in v1, as the web. Offer Confirmed together with S5, '
+        'when the refund outcome has copy; the preview shows no Cancel on '
+        'Confirmed.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-08',
+    question:
+        'How My Rentals loads and groups rentals (rule RNT-08). The API '
+        'pages /rentals/me (default size 20, maximum 100); the web loads all '
+        'pages, then builds the tabs, counts and the two stat tiles on the '
+        'device and paginates by 10. Affects rental-list.',
+    recommended:
+        'Same as the web: load every page at size 100 (sorted by createTime '
+        'descending), keep the tabs, counts and stats, and show one scrolling '
+        'list without a paginator.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-09',
+    question:
+        'What Pay Now does before S5 exists (rule RNT-09). The web shows Pay '
+        'Now on a Confirmed unpaid rental (list card and detail); the '
+        'payment flow is S5. Affects rental-list and rental-detail.',
+    recommended:
+        'Build the S4 screens with the Pay entry hidden behind one flag and '
+        'turn it on with S5; the preview shows the final layout with it on.',
+    blocks: [],
+  ),
+  OpenQuestion(
+    id: 'O-10',
+    question:
+        'Driver Details card on the rental detail (rule RNT-10). The web '
+        'shows the own name, username and email of the signed-in user on every '
+        'rental. Affects rental-detail.',
+    recommended:
+        'Leave it out: it repeats the own account data of the user and has no '
+        'action; the Account tab (S6) owns that data.',
+    blocks: [],
+  ),
 ];
 
 const rootDecisions = <String, String>{
+  'D-06':
+      'No push notifications in v1; rental status is pulled by pull-to-'
+      'refresh and on app resume (RNT-05).',
+  'D-15':
+      'Guests may pick dates and see the price preview; sign-in is asked '
+      'only at Request Rental. The request screen is reached after sign-in.',
+  'D-16':
+      'Date rules follow the server: start today or later (UTC), at most 30 '
+      'days inclusive. The request screen keeps the server messages for the '
+      'cases the picker cannot prevent.',
   'D-10':
       'The app opens on the car list without sign-in (CAT-01). A bottom '
       'navigation has Cars, Rentals and Account; Rentals and Account show a '
       'sign-in prompt for guests; sign-in is required only when starting a '
-      'rental request. Rentals tab content is S4 and not in this preview.',
+      'rental request. The signed-in Rentals tab is the S4 rental-list '
+      'screen.',
   'D-11':
       'No currency conversion in v1; prices are shown in the currency the '
       'API returns (W-05). The fixtures mix USD, EUR and TRY on purpose.',
@@ -101,12 +178,33 @@ const previewNotes = <String>[
       'fixture "today" is 2027-03-10 so the calendar is stable.',
   'The two date fields only show their value here; at implementation they '
       'open a date picker that blocks booked days.',
+  'S4 fixtures are typed from contracts/backend/v1/openapi.json '
+      '(RentalRequest, RentalResponse, PageResponseRentalResponse, '
+      'CancelRequest, PriceAdjustment, CarSummaryResponse) with synthetic '
+      'rentals; the fixture "today" is 2027-03-10. Status values: '
+      'RentalStatus REQUESTED, CONFIRMED, IN_USE, RETURNED, CANCELLED; '
+      'PaymentStatus and CancelledBy as in the contract.',
+  'Rentals are shown in the currency the API returns (D-11); the fixtures '
+      'mix USD, EUR and TRY. Dates arrive as yyyy-MM-dd and instants as '
+      'ISO date-times.',
+  'The Pay entry on a Confirmed rental is an S5 entry point; S5 builds the '
+      'payment flow and the separate payment status call.',
 ];
 
 const proposedMicrocopy = <String, String>{
   'Car list search field hint (F-03)': 'Search cars',
   'Login, network or server error':
       'Something went wrong. Check your connection and try again.',
+  'Rental request, uncertain state title (RNT-01)':
+      'We could not confirm your request',
+  'Rental request, uncertain state body (RNT-01)':
+      'The request may or may not have reached us. Do not send it again. '
+      'Check My Rentals first: if it is listed there, it was received.',
+  'Rental request, sending paused line (RNT-01)':
+      'Sending is paused so the request is not created twice.',
+  'Rental request success, expiry line (RNT-02)':
+      'If no administrator confirms it within 24 hours, the request '
+      'expires.',
   'Forgot password, finish the reset in the browser (D-07)':
       'Open the link in the email to finish resetting your password in your '
       'browser.',

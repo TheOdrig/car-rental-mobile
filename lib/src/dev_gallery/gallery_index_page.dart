@@ -25,9 +25,10 @@ class GalleryIndexPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'S3 catalog and car detail (F-03, F-04, rules CAT-01 to '
-                  'CAT-05, decisions D-10 and D-11) are proposed and wait for '
-                  'approval; the S2 auth screens are implemented. Screens live '
+                  'S4 rental request, my rentals and rental detail (F-05, F-06, '
+                  'rules RNT-01 to RNT-10, decisions D-06, D-10, D-11, D-15 and '
+                  'D-16) are proposed and wait for approval; the S2 auth and S3 '
+                  'catalog screens are implemented. Screens live '
                   'in lib/src/features/*/presentation; this gallery is a '
                   'preview wrapper with fixtures only, no network.',
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
@@ -49,7 +50,7 @@ class GalleryIndexPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const _Section(title: 'Root decisions behind S3'),
+                const _Section(title: 'Root decisions behind S3 and S4'),
                 for (final entry in rootDecisions.entries)
                   ListTile(
                     dense: true,

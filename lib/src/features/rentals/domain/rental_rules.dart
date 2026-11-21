@@ -1,0 +1,93 @@
+import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
+
+const maxOpenRequests = 3;
+const maxRentalDays = 30;
+const maxLeadDays = 180;
+const requestNotesMaxLength = 1000;
+
+enum RentalTab {
+  all('All'),
+  active('Active'),
+  upcoming('Upcoming'),
+  completed('Completed'),
+  cancelled('Cancelled');
+
+  const RentalTab(this.label);
+
+  final String label;
+}
+
+enum RentalAction {
+  view('View Details'),
+  pay('Pay Now'),
+  bookAgain('Book Again'),
+  cancel('Cancel');
+
+  const RentalAction(this.label);
+
+  final String label;
+}
+
+DateTime dayOf(DateTime value) => DateTime(value.year, value.month, value.day);
+
+bool canCancelFromApp(RentalStatus status) => status == RentalStatus.requested;
+
+bool apiAllowsCancel(RentalStatus status) =>
+    status == RentalStatus.requested || status == RentalStatus.confirmed;
+
+bool isUpcoming(Rental rental, DateTime today) {
+  if (rental.status != RentalStatus.confirmed &&
+      rental.status != RentalStatus.requested) {
+    return false;
+  }
+  return !dayOf(rental.startDate).isBefore(dayOf(today));
+}
+
+List<Rental> rentalsForTab(
+  List<Rental> rentals,
+  RentalTab tab,
+  DateTime today,
+) {
+  return switch (tab) {
+    RentalTab.all => rentals,
+    RentalTab.active =>
+      rentals.where((r) => r.status == RentalStatus.inUse).toList(),
+    RentalTab.upcoming => rentals.where((r) => isUpcoming(r, today)).toList(),
+    RentalTab.completed =>
+      rentals.where((r) => r.status == RentalStatus.returned).toList(),
+    RentalTab.cancelled =>
+      rentals.where((r) => r.status == RentalStatus.cancelled).toList(),
+  };
+}
+
+Map<RentalTab, int> tabCounts(List<Rental> rentals, DateTime today) {
+  return {
+    for (final tab in RentalTab.values)
+      tab: rentalsForTab(rentals, tab, today).length,
+  };
+}
+
+bool isPaymentWindowOpen(DateTime? opensOn, DateTime today) {
+  if (opensOn == null) return true;
+  return !dayOf(today).isBefore(dayOf(opensOn));
+}
+
+List<RentalAction> actionsFor(Rental rental, DateTime today) {
+  final base = switch (rental.status) {
+    RentalStatus.inUse => [RentalAction.view],
+    RentalStatus.confirmed => [RentalAction.view, RentalAction.pay],
+    RentalStatus.returned => [RentalAction.bookAgain],
+    RentalStatus.requested => [RentalAction.view, RentalAction.cancel],
+    RentalStatus.cancelled => <RentalAction>[],
+  };
+  if (rental.isPaymentSecured) {
+    return base.where((a) => a != RentalAction.pay).toList();
+  }
+  return base;
+}
+
+bool dailyRateIsRounded(Rental rental) {
+  final reference =
+      rental.originalPrice ?? rental.totalPrice + (rental.totalSavings ?? 0);
+  return (rental.dailyPrice * rental.days - reference).abs() >= 0.005;
+}

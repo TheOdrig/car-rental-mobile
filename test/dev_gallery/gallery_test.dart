@@ -1,6 +1,9 @@
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-detail/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-filters/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/cases/car-list/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-detail/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-list/fixtures.dart';
+import 'package:car_rental_mobile/src/dev_gallery/cases/rental-request/fixtures.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_app.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_catalog.dart';
 import 'package:car_rental_mobile/src/dev_gallery/gallery_shell.dart';
@@ -29,7 +32,7 @@ void main() {
     await _pump(tester, const Size(1200, 900));
     await tester.scrollUntilVisible(
       find.textContaining('blocked on O-02'),
-      200,
+      800,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('blocked on O-02'), findsOneWidget);
@@ -63,6 +66,55 @@ void main() {
       expect(find.textContaining(text), findsWidgets, reason: text);
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('index lists the S4 screens, D-16 and O-06 to O-10', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(1200, 900));
+    final scrollable = find.byType(Scrollable).first;
+    for (final text in [
+      'D-16',
+      'Rental request',
+      'My rentals',
+      'Rental detail',
+      'O-06: ',
+      'O-07: ',
+      'O-08: ',
+      'O-09: ',
+      'O-10: ',
+    ]) {
+      for (
+        var i = 0;
+        i < 80 && find.textContaining(text).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(scrollable, const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(find.textContaining(text), findsWidgets, reason: text);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every S4 state is selectable through the URL', (tester) async {
+    final router = await _pump(tester, const Size(1200, 900));
+    for (final screen in [
+      rentalRequestScreen,
+      rentalListScreen,
+      rentalDetailScreen,
+    ]) {
+      for (final state in screen.states) {
+        router.go(screen.stateRoute(state.id));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${screen.id}/${state.id}',
+        );
+      }
+    }
   });
 
   testWidgets('every S3 state is selectable through the URL', (tester) async {
