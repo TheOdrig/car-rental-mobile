@@ -107,7 +107,7 @@ Android first, not published to a store. What is and is not verified:
 - Automated checks pass locally on the Dart VM and in the widget test harness.
 - The real Stripe PaymentSheet (card entry, 3-D Secure, a declined card) has not been verified on a device; against the development API the sheet is skipped.
 - iOS is not built and no Apple Pay is configured.
-- Admin features stay on the web. A mobile Operations mode (pending requests, today's pickups and returns, damage reports with camera photos) is planned next and not built.
+- Admin features stay on the web. A mobile Operations mode (pending requests, today's pickups and returns, damage reports with camera photos) is a possible future addition; it is not built.
 - No push notifications, no localization (English only) and no native OAuth sign-in.
 
 ## License

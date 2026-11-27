@@ -4,7 +4,7 @@ The product and engineering decisions that shape the app, each with the reason a
 
 ## Scope and platform
 
-**Customer scope only; admin stays on the web in this release.** The app serves customers. Administrators confirm rentals, manage the fleet and handle damages in the [web client](https://github.com/TheOdrig/car-rental-web). A mobile Operations mode for the ADMIN role is planned next: pending requests to confirm or reject, today's pickups and returns, damage reports with camera photos at return, late returns and alerts. It is planned, not built.
+**Customer scope only; admin stays on the web in this release.** The app serves customers. Administrators confirm rentals, manage the fleet and handle damages in the [web client](https://github.com/TheOdrig/car-rental-web). A mobile Operations mode for the ADMIN role is a possible future addition: pending requests to confirm or reject, today's pickups and returns, damage reports with camera photos at return, late returns and alerts. It is not built.
 
 **Android first.** Development happens on a Windows host with Android devices. The `ios/` folder is the generated Flutter template and has never been built. Consequence: no Apple Pay, no merchant identifier, and an iOS build path is open work.
 
