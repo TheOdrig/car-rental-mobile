@@ -174,7 +174,7 @@ const openQuestions = <OpenQuestion>[
         'Authorized screen without a sheet (that is how the stub works); an '
         'unsecured intent with an empty or non-pk_test_ publishableKey shows '
         '"Payments are not configured". A real sheet run needs the API prod '
-        'profile with Stripe test keys, run by the owner as a device check.',
+        'profile with Stripe test keys, checked on a device.',
     blocks: [],
   ),
   OpenQuestion(
@@ -215,7 +215,7 @@ const openQuestions = <OpenQuestion>[
         'picker package. Affects profile-edit.',
     recommended:
         'System photo picker only (a new dependency such as image_picker, '
-        'the owner decides it), type and 5 MB checked on the device with the '
+        'added as a dependency), type and 5 MB checked on the device with the '
         'web messages before upload; no camera, crop or compression in v1.',
     blocks: [],
   ),
@@ -241,7 +241,7 @@ const openQuestions = <OpenQuestion>[
     recommended:
         'Show the success note, then sign the user out and open Login so '
         'the end of the session is not a surprise; the one line of copy for '
-        'that is decided with the owner. The preview shows the web success '
+        'that is decided separately. The preview shows the web success '
         'message only.',
     blocks: [],
   ),
