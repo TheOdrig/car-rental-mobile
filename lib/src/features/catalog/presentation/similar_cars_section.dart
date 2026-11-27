@@ -21,7 +21,6 @@ class SimilarCarsSection extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       container: true,
-      label: CatalogCopy.similarSection,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

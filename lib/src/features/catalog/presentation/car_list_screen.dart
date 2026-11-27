@@ -3,6 +3,8 @@ import 'package:car_rental_mobile/src/features/catalog/domain/car_sort.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_summary.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_area.dart';
 import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:flutter/material.dart';
 
@@ -90,8 +92,11 @@ class _CarListScreenState extends State<CarListScreen> {
     final state = widget.state;
     final theme = Theme.of(context);
     if (state.status == CarListStatus.failure) {
-      return ListView(
-        padding: const EdgeInsets.all(16),
+      final failed = ListView(
+        physics: widget.onRefresh == null
+            ? null
+            : const AlwaysScrollableScrollPhysics(),
+        padding: centeredPadding(context, top: 16, bottom: 16),
         children: [
           StateMessage(
             icon: Icons.error_outline,
@@ -105,29 +110,29 @@ class _CarListScreenState extends State<CarListScreen> {
           ),
         ],
       );
+      final retry = widget.onRefresh;
+      return retry == null
+          ? failed
+          : RefreshArea(onRefresh: retry, child: failed);
     }
     final loading = state.status == CarListStatus.loading;
-    final list = ListView(
-      physics: widget.onRefresh == null
-          ? null
-          : const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      children: [
-        Text(
-          CatalogCopy.listTitle,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+    final header = <Widget>[
+      Text(
+        CatalogCopy.listTitle,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
         ),
-        const SizedBox(height: 4),
-        Text(
-          loading
-              ? CatalogCopy.listLoading
-              : CatalogCopy.listCount(state.total),
-          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 16),
-        TextField(
+      ),
+      const SizedBox(height: 4),
+      Text(
+        loading ? CatalogCopy.listLoading : CatalogCopy.listCount(state.total),
+        style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+      ),
+      const SizedBox(height: 16),
+      Semantics(
+        label: CatalogProposedCopy.searchHint,
+        textField: true,
+        child: TextField(
           controller: _query,
           textInputAction: TextInputAction.search,
           onChanged: widget.onQueryChanged,
@@ -137,78 +142,110 @@ class _CarListScreenState extends State<CarListScreen> {
             prefixIcon: const Icon(Icons.search),
           ),
         ),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: widget.onOpenFilters,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            const Icon(Icons.tune, size: 18),
+            const Text(CatalogCopy.filtersButton),
+            if (state.filters.isActive) const _ActiveBadge(),
+          ],
+        ),
+      ),
+      if (state.filters.isActive) ...[
         const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: widget.onOpenFilters,
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              const Icon(Icons.tune, size: 18),
-              const Text(CatalogCopy.filtersButton),
-              if (state.filters.isActive) const _ActiveBadge(),
-            ],
+        _ActiveFilters(
+          filters: state.filters,
+          onRemove: widget.onRemoveFilter,
+          onClear: widget.onClearFilters,
+        ),
+      ],
+      const SizedBox(height: 12),
+      if (!loading)
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 4,
+          children: [
+            Text(
+              CatalogCopy.showing(state.cars.length, state.total),
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            _SortMenu(value: state.sort, onChanged: widget.onSortChanged),
+          ],
+        ),
+      const SizedBox(height: 12),
+    ];
+    final footer = <Widget>[
+      if (!loading && state.loadingMore)
+        const Padding(
+          padding: EdgeInsets.only(top: 16),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      if (!loading && state.loadMoreFailed && widget.onLoadMore != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Center(
+            child: OutlinedButton.icon(
+              onPressed: widget.onLoadMore,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text(CatalogCopy.tryAgain),
+            ),
           ),
         ),
-        if (state.filters.isActive) ...[
-          const SizedBox(height: 12),
-          _ActiveFilters(
-            filters: state.filters,
-            onRemove: widget.onRemoveFilter,
-            onClear: widget.onClearFilters,
-          ),
-        ],
-        const SizedBox(height: 12),
-        if (!loading)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 4,
-            children: [
-              Text(
-                CatalogCopy.showing(state.cars.length, state.total),
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              _SortMenu(value: state.sort, onChanged: widget.onSortChanged),
-            ],
-          ),
-        const SizedBox(height: 12),
+    ];
+    final insets = centeredPadding(context, top: 16, bottom: 24);
+    final horizontal = EdgeInsets.symmetric(horizontal: insets.left);
+    final list = CustomScrollView(
+      physics: widget.onRefresh == null
+          ? null
+          : const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(insets.left, 16, insets.right, 0),
+          sliver: SliverList(delegate: SliverChildListDelegate(header)),
+        ),
         if (loading)
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            const CarCardSkeleton(),
-          ]
+          SliverPadding(
+            padding: horizontal,
+            sliver: SliverList.separated(
+              itemCount: 3,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => const CarCardSkeleton(),
+            ),
+          )
         else if (state.cars.isEmpty)
-          const StateMessage(
-            icon: Icons.grid_view_outlined,
-            title: CatalogCopy.emptyTitle,
-            description: CatalogCopy.emptyDescription,
+          SliverPadding(
+            padding: horizontal,
+            sliver: const SliverToBoxAdapter(
+              child: StateMessage(
+                icon: Icons.grid_view_outlined,
+                title: CatalogCopy.emptyTitle,
+                description: CatalogCopy.emptyDescription,
+              ),
+            ),
           )
         else
-          for (var i = 0; i < state.cars.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            CarCard(
-              car: state.cars[i],
-              onTap: () => widget.onOpenCar(state.cars[i].id),
-            ),
-          ],
-        if (!loading && state.loadingMore)
-          const Padding(
-            padding: EdgeInsets.only(top: 16),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        if (!loading && state.loadMoreFailed && widget.onLoadMore != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Center(
-              child: OutlinedButton.icon(
-                onPressed: widget.onLoadMore,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text(CatalogCopy.tryAgain),
+          SliverPadding(
+            padding: horizontal,
+            sliver: SliverList.separated(
+              itemCount: state.cars.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => CarCard(
+                car: state.cars[index],
+                onTap: () => widget.onOpenCar(state.cars[index].id),
               ),
             ),
           ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(insets.left, 0, insets.right, 24),
+          sliver: SliverList(delegate: SliverChildListDelegate(footer)),
+        ),
       ],
     );
     final onLoadMore = widget.onLoadMore;
@@ -225,7 +262,7 @@ class _CarListScreenState extends State<CarListScreen> {
       },
       child: onRefresh == null
           ? list
-          : RefreshIndicator(onRefresh: onRefresh, child: list),
+          : RefreshArea(onRefresh: onRefresh, child: list),
     );
   }
 }
@@ -309,6 +346,7 @@ class _SortMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<CarSort>(
       tooltip: CatalogCopy.sortCars,
+      onOpened: () => FocusManager.instance.primaryFocus?.unfocus(),
       onSelected: onChanged,
       itemBuilder: (context) => [
         for (final sort in CarSort.values)

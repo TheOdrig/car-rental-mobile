@@ -2,6 +2,7 @@ import 'package:car_rental_mobile/src/features/payments/presentation/pay_rental_
 import 'package:car_rental_mobile/src/features/payments/presentation/payments_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
@@ -44,7 +45,7 @@ class PayRentalScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: centeredPadding(context, top: 8, bottom: 24),
         children: [
           if (_showDemo) ...[const DemoNotice(), const SizedBox(height: 16)],
           SectionCard(

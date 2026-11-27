@@ -68,6 +68,11 @@ class BookingCard extends StatelessWidget {
           error: endError,
           onTap: onPickEnd,
         ),
+        const SizedBox(height: 8),
+        Text(
+          CatalogProposedCopy.maxDaysHint,
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+        ),
         if (showPrice) ...[
           const SizedBox(height: 16),
           PricePreviewView(
@@ -272,7 +277,9 @@ class PricePreviewView extends StatelessWidget {
                     label: modifier.description,
                     value: modifier.formattedPercentage,
                     color: scheme.onSurfaceVariant,
-                    valueColor: modifier.isDiscount
+                    valueColor: modifier.multiplier == 1
+                        ? null
+                        : modifier.isDiscount
                         ? tokens.successSubtleForeground
                         : tokens.warningSubtleForeground,
                   ),

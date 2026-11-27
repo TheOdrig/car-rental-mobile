@@ -1,4 +1,5 @@
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:flutter/material.dart';
 
 abstract final class ShellCopy {
@@ -73,37 +74,39 @@ class GuestSignInPrompt extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+        child: ContentWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AuthCopy.loginSubtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: onLogin,
-              child: const Text(AuthCopy.loginButton),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: onCreateAccount,
-              child: const Text(AuthCopy.createAccountLink),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                AuthCopy.loginSubtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: onLogin,
+                child: const Text(AuthCopy.loginButton),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: onCreateAccount,
+                child: const Text(AuthCopy.createAccountLink),
+              ),
+            ],
+          ),
         ),
       ),
     );
