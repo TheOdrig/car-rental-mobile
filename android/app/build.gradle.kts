@@ -1,6 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
 
 android {
@@ -21,11 +28,40 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles("proguard-rules.pro")
         }
+        matching { it.name == "debug" || it.name == "profile" }.configureEach {
+            applicationIdSuffix = ".dev"
+        }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val releaseRequested = allTasks.any {
+        it.project == project &&
+            it.name.contains("Release", ignoreCase = true) &&
+            listOf("assemble", "bundle", "package", "sign", "validateSigning").any { prefix -> it.name.startsWith(prefix) }
+    }
+    if (releaseRequested && !keystorePropertiesFile.exists()) {
+        throw GradleException(
+            "android/key.properties is missing. Release builds are signed with the upload key; " +
+                "create the keystore and key.properties (storeFile, storePassword, keyAlias, keyPassword). " +
+                "Debug and profile builds do not need it."
+        )
     }
 }
 
