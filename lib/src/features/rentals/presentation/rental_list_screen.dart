@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
@@ -5,6 +7,8 @@ import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widge
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_area.dart';
 import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
@@ -69,7 +73,7 @@ class RentalListScreen extends StatelessWidget {
     final theme = Theme.of(context);
     if (state.status == RentalListStatus.failure) {
       return ListView(
-        padding: const EdgeInsets.all(16),
+        padding: centeredPadding(context, top: 16, bottom: 16),
         children: [
           StateMessage(
             icon: Icons.error_outline,
@@ -89,7 +93,7 @@ class RentalListScreen extends StatelessWidget {
     final shown = rentalsForTab(state.rentals, state.tab, state.today);
     final list = ListView(
       physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: centeredPadding(context, top: 16, bottom: 24),
       children: [
         Semantics(
           header: true,
@@ -183,7 +187,7 @@ class RentalListScreen extends StatelessWidget {
     final refresh = onRefresh;
     return refresh == null
         ? list
-        : RefreshIndicator(onRefresh: refresh, child: list);
+        : RefreshArea(onRefresh: refresh, child: list);
   }
 }
 
@@ -249,7 +253,7 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-class _Tabs extends StatelessWidget {
+class _Tabs extends StatefulWidget {
   const _Tabs({
     required this.selected,
     required this.counts,
@@ -261,6 +265,33 @@ class _Tabs extends StatelessWidget {
   final ValueChanged<RentalTab> onChanged;
 
   @override
+  State<_Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends State<_Tabs> {
+  final Map<RentalTab, GlobalKey> _keys = {
+    for (final tab in RentalTab.values) tab: GlobalKey(),
+  };
+
+  @override
+  void didUpdateWidget(_Tabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected == widget.selected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _keys[widget.selected]?.currentContext;
+      if (target == null || !mounted) return;
+      final reduce = MediaQuery.disableAnimationsOf(context);
+      unawaited(
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.5,
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+        ),
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
@@ -269,14 +300,18 @@ class _Tabs extends StatelessWidget {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(right: 16),
         child: Row(
           children: [
             for (final tab in RentalTab.values)
-              _TabButton(
-                tab: tab,
-                count: counts[tab] ?? 0,
-                selected: tab == selected,
-                onTap: () => onChanged(tab),
+              KeyedSubtree(
+                key: _keys[tab],
+                child: _TabButton(
+                  tab: tab,
+                  count: widget.counts[tab] ?? 0,
+                  selected: tab == widget.selected,
+                  onTap: () => widget.onChanged(tab),
+                ),
               ),
           ],
         ),
@@ -311,7 +346,7 @@ class _TabButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
@@ -327,7 +362,7 @@ class _TabButton extends StatelessWidget {
                 tab.label,
                 style: TextStyle(fontWeight: FontWeight.w500, color: color),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Container(
                 constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -599,14 +634,9 @@ class _RentalCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tokens = Theme.of(context).extension<AppTokens>()!;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
-      child: const Column(
+    return const SkeletonFrame(
+      large: true,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AspectRatio(aspectRatio: 16 / 7, child: SkeletonBox(height: 100)),

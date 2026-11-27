@@ -5,7 +5,9 @@ import 'package:car_rental_mobile/src/features/damages/presentation/damage_widge
 import 'package:car_rental_mobile/src/features/damages/presentation/damages_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
 import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_area.dart';
 import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
@@ -33,6 +35,7 @@ class DamageDetailScreen extends StatelessWidget {
     required this.onDispute,
     required this.onOpenRental,
     this.onOpenPhoto,
+    this.onRefresh,
     super.key,
   });
 
@@ -40,9 +43,17 @@ class DamageDetailScreen extends StatelessWidget {
   final SecureImageBuilder imageBuilder;
   final VoidCallback onBack;
   final VoidCallback onRetry;
+  final Future<void> Function()? onRefresh;
   final VoidCallback onDispute;
   final ValueChanged<int> onOpenRental;
   final ValueChanged<DamagePhoto>? onOpenPhoto;
+
+  Widget _refreshable(Widget body) {
+    final refresh = onRefresh;
+    return refresh == null
+        ? body
+        : RefreshArea(onRefresh: refresh, child: body);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,10 +64,11 @@ class DamageDetailScreen extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.surface,
         scrolledUnderElevation: 0,
       ),
-      body: switch (state.status) {
+      body: _refreshable(switch (state.status) {
         DamageDetailStatus.loading => const _Skeleton(),
         DamageDetailStatus.notFound => ListView(
-          padding: const EdgeInsets.all(16),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.report_problem_outlined,
@@ -70,7 +82,8 @@ class DamageDetailScreen extends StatelessWidget {
           ],
         ),
         DamageDetailStatus.failure => ListView(
-          padding: const EdgeInsets.all(16),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             NoticeBanner.error(
               title: DamagesCopy.detailErrorTitle,
@@ -85,7 +98,7 @@ class DamageDetailScreen extends StatelessWidget {
           ],
         ),
         DamageDetailStatus.ready => _Ready(screen: this),
-      },
+      }),
     );
   }
 }
@@ -104,7 +117,8 @@ class _Ready extends StatelessWidget {
     final resolved = damage.resolvedAt != null;
     final repair = damage.repairCostEstimate;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: centeredPadding(context, top: 8, bottom: 24),
       children: [
         Semantics(
           header: true,
@@ -363,8 +377,8 @@ class _Skeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SkeletonList(
+      padding: centeredPadding(context, top: 16, bottom: 16),
       children: const [
         SkeletonBox(width: 192, height: 28),
         SizedBox(height: 8),

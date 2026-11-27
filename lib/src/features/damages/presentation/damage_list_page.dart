@@ -37,6 +37,7 @@ class DamageListPage extends StatelessWidget {
             ),
             onBack: onBack,
             onRetry: () => unawaited(cubit.load()),
+            onRefresh: cubit.refresh,
             onOpenDamage: onOpenDamage,
             onDispute: (DamageReport damage) => onDispute(damage.id),
           );

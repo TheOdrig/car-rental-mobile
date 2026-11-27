@@ -6,6 +6,7 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart'
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
 import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
@@ -93,7 +94,9 @@ class RentalRequestScreen extends StatelessWidget {
     final success = state.submit == RentalSubmitPhase.success;
     return Scaffold(
       appBar: AppBar(
-        leading: success ? null : BackButton(onPressed: onBack),
+        leading: success
+            ? CloseButton(onPressed: onReturnHome)
+            : BackButton(onPressed: onBack),
         automaticallyImplyLeading: false,
         title: const Text(RentalsCopy.checkoutTitle),
         backgroundColor: Theme.of(context).colorScheme.surface,
@@ -102,7 +105,7 @@ class RentalRequestScreen extends StatelessWidget {
       body: switch (state.status) {
         RentalRequestStatus.loading => const _RequestSkeleton(),
         RentalRequestStatus.loadFailed => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.error_outline,
@@ -117,7 +120,7 @@ class RentalRequestScreen extends StatelessWidget {
           ],
         ),
         RentalRequestStatus.carNotFound => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: const [
             StateMessage(
               icon: Icons.directions_car_outlined,
@@ -127,7 +130,7 @@ class RentalRequestScreen extends StatelessWidget {
           ],
         ),
         RentalRequestStatus.missingDates => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.event_busy_outlined,
@@ -141,7 +144,7 @@ class RentalRequestScreen extends StatelessWidget {
           ],
         ),
         RentalRequestStatus.invalidDates => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.event_busy_outlined,
@@ -197,7 +200,7 @@ class _FormBodyState extends State<_FormBody> {
     final uncertain = state.submit == RentalSubmitPhase.uncertain;
     final banner = state.blockedMessage ?? state.errorMessage;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: centeredPadding(context, top: 8, bottom: 24),
       children: [
         SectionCard(
           title: car.name,
@@ -530,135 +533,142 @@ class _SuccessBody extends StatelessWidget {
     final tokens = theme.extension<AppTokens>()!;
     final start = state.startDate;
     final end = state.endDate;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: tokens.success,
-            borderRadius: BorderRadius.circular(tokens.radiusLg),
-          ),
-          child: Column(
-            children: [
-              Icon(Icons.check_circle_outline, size: 48, color: scheme.surface),
-              const SizedBox(height: 12),
-              Semantics(
-                header: true,
-                liveRegion: true,
-                child: Text(
-                  RentalsCopy.successTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.surface,
-                  ),
+    return SafeArea(
+      top: false,
+      child: ListView(
+        padding: centeredPadding(context, top: 8, bottom: 24),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: tokens.success,
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 48,
+                  color: scheme.surface,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                RentalsCopy.successSubtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.surface),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: Column(
-            children: [
-              Text(
-                RentalsCopy.bookingReference,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                rentalReference(state.createdRentalId ?? 0),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                  letterSpacing: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          title: RentalsCopy.bookingDetails,
-          children: [
-            LabeledRow(label: RentalsCopy.vehicle, value: car.name),
-            if (start != null && end != null) ...[
-              const SizedBox(height: 8),
-              LabeledRow(
-                label: RentalsCopy.rentalPeriod,
-                value: '${formatDate(start)} - ${formatDate(end)}',
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: tokens.primarySubtle,
-            borderRadius: BorderRadius.circular(tokens.radiusLg),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.schedule,
-                    size: 20,
-                    color: tokens.primarySubtleForeground,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      RentalsCopy.whatsNext,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: tokens.primarySubtleForeground,
-                      ),
+                const SizedBox(height: 12),
+                Semantics(
+                  header: true,
+                  liveRegion: true,
+                  child: Text(
+                    RentalsCopy.successTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.surface,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _Next(
-                icon: Icons.mail_outline,
-                text: RentalsCopy.nextReview,
-                color: tokens.primarySubtleForeground,
-              ),
-              const SizedBox(height: 12),
-              _Next(
-                icon: Icons.credit_card,
-                text: RentalsCopy.nextCardHold,
-                color: tokens.primarySubtleForeground,
-              ),
-              const SizedBox(height: 12),
-              _Next(
-                icon: Icons.timer_outlined,
-                text: RentalsProposedCopy.expiresNote,
-                color: tokens.primarySubtleForeground,
-              ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  RentalsCopy.successSubtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.surface),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  RentalsCopy.bookingReference,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rentalReference(state.createdRentalId ?? 0),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SectionCard(
+            title: RentalsCopy.bookingDetails,
+            children: [
+              LabeledRow(label: RentalsCopy.vehicle, value: car.name),
+              if (start != null && end != null) ...[
+                const SizedBox(height: 8),
+                LabeledRow(
+                  label: RentalsCopy.rentalPeriod,
+                  value: '${formatDate(start)} - ${formatDate(end)}',
+                ),
+              ],
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: screen.onViewBooking,
-          child: const Text(RentalsCopy.viewBookingDetails),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: screen.onReturnHome,
-          child: const Text(RentalsCopy.returnToHome),
-        ),
-      ],
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: tokens.primarySubtle,
+              borderRadius: BorderRadius.circular(tokens.radiusLg),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule,
+                      size: 20,
+                      color: tokens.primarySubtleForeground,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        RentalsCopy.whatsNext,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.primarySubtleForeground,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _Next(
+                  icon: Icons.mail_outline,
+                  text: RentalsCopy.nextReview,
+                  color: tokens.primarySubtleForeground,
+                ),
+                const SizedBox(height: 12),
+                _Next(
+                  icon: Icons.credit_card,
+                  text: RentalsCopy.nextCardHold,
+                  color: tokens.primarySubtleForeground,
+                ),
+                const SizedBox(height: 12),
+                _Next(
+                  icon: Icons.timer_outlined,
+                  text: RentalsProposedCopy.expiresNote,
+                  color: tokens.primarySubtleForeground,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: screen.onViewBooking,
+            child: const Text(RentalsCopy.viewBookingDetails),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: screen.onReturnHome,
+            child: const Text(RentalsCopy.returnToHome),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -690,8 +700,8 @@ class _RequestSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SkeletonList(
+      padding: centeredPadding(context, top: 16, bottom: 16),
       children: const [
         SkeletonBox(width: 180, height: 24),
         SizedBox(height: 12),

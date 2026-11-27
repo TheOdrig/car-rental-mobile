@@ -1,5 +1,7 @@
 import 'package:car_rental_mobile/src/features/damages/domain/damage_rules.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damages_copy.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:flutter/material.dart';
 
@@ -93,8 +95,15 @@ class _DamageDisputeScreenState extends State<DamageDisputeScreen> {
     super.dispose();
   }
 
+  bool _submitted = false;
+
+  DamageDisputeErrors get _errors => validateDispute(
+    DamageDisputeFormData(reason: _reason.text, comments: _comments.text),
+  );
+
   void _submit() {
     if (widget.state.submitting) return;
+    setState(() => _submitted = true);
     widget.onSubmit(
       DamageDisputeFormData(reason: _reason.text, comments: _comments.text),
     );
@@ -113,7 +122,7 @@ class _DamageDisputeScreenState extends State<DamageDisputeScreen> {
         scrolledUnderElevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: centeredPadding(context, top: 8, bottom: 24),
         children: [
           if (succeeded) ...[
             const NoticeBanner.success(message: DamagesCopy.disputeSubmitted),
@@ -135,20 +144,24 @@ class _DamageDisputeScreenState extends State<DamageDisputeScreen> {
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
-            _MultilineField(
+            AppTextField(
               label: DamagesCopy.reasonLabel,
               hint: DamagesCopy.reasonPlaceholder,
               controller: _reason,
               errorText: state.reasonError,
+              live: _submitted,
+              liveError: (_) => _errors.reason,
               enabled: !state.submitting,
               minLines: 4,
             ),
             const SizedBox(height: 16),
-            _MultilineField(
+            AppTextField(
               label: DamagesCopy.commentsLabel,
               hint: DamagesCopy.commentsPlaceholder,
               controller: _comments,
               errorText: state.commentsError,
+              live: _submitted,
+              liveError: (_) => _errors.comments,
               enabled: !state.submitting,
               minLines: 3,
             ),
@@ -178,59 +191,6 @@ class _DamageDisputeScreenState extends State<DamageDisputeScreen> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _MultilineField extends StatelessWidget {
-  const _MultilineField({
-    required this.label,
-    required this.hint,
-    required this.controller,
-    required this.enabled,
-    required this.minLines,
-    this.errorText,
-  });
-
-  final String label;
-  final String hint;
-  final TextEditingController controller;
-  final bool enabled;
-  final int minLines;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          label: label,
-          textField: true,
-          multiline: true,
-          child: TextField(
-            controller: controller,
-            enabled: enabled,
-            minLines: minLines,
-            maxLines: null,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: hint,
-              errorText: errorText,
-              errorMaxLines: 3,
-              alignLabelWithHint: true,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

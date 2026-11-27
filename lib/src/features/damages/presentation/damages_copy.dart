@@ -1,6 +1,7 @@
 import 'package:car_rental_mobile/src/features/damages/domain/damage_report.dart';
 
 abstract final class DamagesCopy {
+  static String photoCounter(int index, int total) => '$index of $total';
   static const listTitle = 'Damage Reports';
   static const listDescription =
       'View damage reports associated with your rentals';

@@ -42,10 +42,17 @@ class DamageDetailPage extends StatelessWidget {
             imageBuilder: imageBuilder,
             onBack: onBack,
             onRetry: () => unawaited(cubit.load()),
+            onRefresh: cubit.refresh,
             onDispute: onDispute,
             onOpenRental: onOpenRental,
-            onOpenPhoto: (photo) =>
-                unawaited(openDamagePhoto(context, photo, imageBuilder)),
+            onOpenPhoto: (photo) => unawaited(
+              openDamagePhoto(
+                context,
+                state.damage?.photos ?? [photo],
+                photo,
+                imageBuilder,
+              ),
+            ),
           );
         },
       ),

@@ -5,6 +5,7 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_screen.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_view_mappers.dart';
+import 'package:car_rental_mobile/src/shared/presentation/periodic_refresh.dart';
 import 'package:car_rental_mobile/src/shared/presentation/refresh_on_resume.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,37 +35,42 @@ class RentalDetailPage extends StatelessWidget {
       onResume: () => unawaited(cubit.refresh()),
       child: BlocBuilder<RentalDetailCubit, RentalDetailState>(
         builder: (context, state) {
-          return RentalDetailScreen(
-            state: RentalDetailViewState(
-              today: cubit.today,
-              status: switch (state.phase) {
-                RentalDetailPhase.loading => RentalDetailStatus.loading,
-                RentalDetailPhase.ready => RentalDetailStatus.ready,
-                RentalDetailPhase.notFound => RentalDetailStatus.notFound,
-                RentalDetailPhase.failure => RentalDetailStatus.failure,
-              },
-              rental: state.rental,
-              payment: rentalPaymentInfo(state),
-              cancelDialog: cancelDialogState(
-                state.cancel,
-                CancelDialogVariant.detail,
+          final waiting = state.rental?.status.waitsOnAdmin ?? false;
+          return PeriodicRefresh(
+            active: waiting,
+            onTick: () => unawaited(cubit.refresh()),
+            child: RentalDetailScreen(
+              state: RentalDetailViewState(
+                today: cubit.today,
+                status: switch (state.phase) {
+                  RentalDetailPhase.loading => RentalDetailStatus.loading,
+                  RentalDetailPhase.ready => RentalDetailStatus.ready,
+                  RentalDetailPhase.notFound => RentalDetailStatus.notFound,
+                  RentalDetailPhase.failure => RentalDetailStatus.failure,
+                },
+                rental: state.rental,
+                payment: rentalPaymentInfo(state),
+                cancelDialog: cancelDialogState(
+                  state.cancel,
+                  CancelDialogVariant.detail,
+                ),
               ),
+              payEnabled: payEnabled,
+              cancelConfirmedEnabled: true,
+              onBack: onBack,
+              onRetry: () => unawaited(cubit.load()),
+              onOpenRentals: onOpenRentals,
+              onBrowseCars: onBrowseCars,
+              onCancel: cubit.requestCancel,
+              onKeepRental: cubit.keepRental,
+              onConfirmCancel: () => unawaited(cubit.confirmCancel()),
+              onPay: () {
+                final rental = state.rental;
+                if (rental != null) onPay(rental);
+              },
+              onOpenCar: onOpenCar,
+              onRefresh: cubit.refresh,
             ),
-            payEnabled: payEnabled,
-            cancelConfirmedEnabled: true,
-            onBack: onBack,
-            onRetry: () => unawaited(cubit.load()),
-            onOpenRentals: onOpenRentals,
-            onBrowseCars: onBrowseCars,
-            onCancel: cubit.requestCancel,
-            onKeepRental: cubit.keepRental,
-            onConfirmCancel: () => unawaited(cubit.confirmCancel()),
-            onPay: () {
-              final rental = state.rental;
-              if (rental != null) onPay(rental);
-            },
-            onOpenCar: onOpenCar,
-            onRefresh: cubit.refresh,
           );
         },
       ),
