@@ -19,6 +19,15 @@ abstract final class ProfileCopy {
   static const profilePicture = 'Profile picture';
   static const changePicture = 'Change profile picture';
   static const removePhoto = 'Remove Photo';
+  static const removePhotoTitle = 'Remove profile photo?';
+  static const removePhotoMessage =
+      'Your photo will be removed from your account.';
+  static const removePhotoCancel = 'Cancel';
+  static const removePhotoConfirm = 'Remove';
+  static const discardTitle = 'Discard changes?';
+  static const discardMessage = 'Your unsaved changes will be lost.';
+  static const discardKeep = 'Keep editing';
+  static const discardConfirm = 'Discard';
 
   static const personalInformation = 'Personal Information';
   static const firstNameLabel = 'First Name';

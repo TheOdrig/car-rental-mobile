@@ -2,65 +2,7 @@ import 'package:car_rental_mobile/src/features/profile/domain/profile_details.da
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
-import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
-
-enum NoteTone { success, error }
-
-@immutable
-class ResultNote {
-  const ResultNote.success(this.message)
-    : tone = NoteTone.success,
-      title = null;
-
-  const ResultNote.error(this.message, {this.title}) : tone = NoteTone.error;
-
-  final NoteTone tone;
-  final String? title;
-  final String message;
-}
-
-class ResultNoteBanner extends StatelessWidget {
-  const ResultNoteBanner({required this.note, super.key});
-
-  final ResultNote note;
-
-  @override
-  Widget build(BuildContext context) {
-    if (note.tone == NoteTone.error) {
-      return ErrorBanner(title: note.title, message: note.message);
-    }
-    final tokens = Theme.of(context).extension<AppTokens>()!;
-    final color = tokens.successSubtleForeground;
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: tokens.successSubtle,
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-          borderRadius: BorderRadius.circular(tokens.radiusMd),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.check_circle_outline, size: 20, color: color),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                note.message,
-                style: TextStyle(color: color, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({

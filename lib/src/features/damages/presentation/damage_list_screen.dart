@@ -1,9 +1,12 @@
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
 import 'package:car_rental_mobile/src/features/damages/domain/damage_report.dart';
 import 'package:car_rental_mobile/src/features/damages/domain/damage_rules.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damage_widgets.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damages_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_area.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
+import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -29,14 +32,23 @@ class DamageListScreen extends StatelessWidget {
     required this.onRetry,
     required this.onOpenDamage,
     required this.onDispute,
+    this.onRefresh,
     super.key,
   });
 
   final DamageListViewState state;
   final VoidCallback onBack;
   final VoidCallback onRetry;
+  final Future<void> Function()? onRefresh;
   final ValueChanged<int> onOpenDamage;
   final ValueChanged<DamageReport> onDispute;
+
+  Widget _refreshable(Widget body) {
+    final refresh = onRefresh;
+    return refresh == null
+        ? body
+        : RefreshArea(onRefresh: refresh, child: body);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,9 +60,10 @@ class DamageListScreen extends StatelessWidget {
         backgroundColor: theme.colorScheme.surface,
         scrolledUnderElevation: 0,
       ),
-      body: switch (state.status) {
+      body: _refreshable(switch (state.status) {
         DamageListStatus.loading => ListView(
-          padding: const EdgeInsets.all(16),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             for (var i = 0; i < 3; i++) ...[
               const _SkeletonCard(),
@@ -59,7 +72,8 @@ class DamageListScreen extends StatelessWidget {
           ],
         ),
         DamageListStatus.failure => ListView(
-          padding: const EdgeInsets.all(16),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.error_outline,
@@ -74,7 +88,8 @@ class DamageListScreen extends StatelessWidget {
           ],
         ),
         DamageListStatus.ready when state.damages.isEmpty => ListView(
-          padding: const EdgeInsets.all(16),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: const [
             StateMessage(
               icon: Icons.warning_amber_rounded,
@@ -84,7 +99,8 @@ class DamageListScreen extends StatelessWidget {
           ],
         ),
         DamageListStatus.ready => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: centeredPadding(context, top: 8, bottom: 24),
           children: [
             Text(
               DamagesCopy.listDescription,
@@ -101,7 +117,7 @@ class DamageListScreen extends StatelessWidget {
             ],
           ],
         ),
-      },
+      }),
     );
   }
 }
@@ -243,13 +259,8 @@ class _SkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return SkeletonFrame(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(8),
-      ),
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

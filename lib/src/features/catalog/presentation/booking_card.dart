@@ -1,8 +1,8 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_detail.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/price_preview.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -67,6 +67,11 @@ class BookingCard extends StatelessWidget {
           value: endDate,
           error: endError,
           onTap: onPickEnd,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          CatalogProposedCopy.maxDaysHint,
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
         ),
         if (showPrice) ...[
           const SizedBox(height: 16),
@@ -272,7 +277,9 @@ class PricePreviewView extends StatelessWidget {
                     label: modifier.description,
                     value: modifier.formattedPercentage,
                     color: scheme.onSurfaceVariant,
-                    valueColor: modifier.isDiscount
+                    valueColor: modifier.multiplier == 1
+                        ? null
+                        : modifier.isDiscount
                         ? tokens.successSubtleForeground
                         : tokens.warningSubtleForeground,
                   ),

@@ -107,10 +107,9 @@ abstract final class CatalogCopy {
   static const notFoundDescription =
       "The car you're looking for doesn't exist or has been removed.";
   static const browseAllCars = 'Browse All Cars';
-  static const detailErrorTitle = 'Unable to load cars';
+  static const detailErrorTitle = 'Failed to load car';
   static const detailErrorDescription =
-      'We encountered an error while loading the car listings. Please try '
-      'again.';
+      'Something went wrong while loading this car.';
   static const detailTryAgain = 'Try again';
 
   static String statusMessage(CarStatus? status) => switch (status) {
@@ -148,4 +147,5 @@ abstract final class CatalogCopy {
 
 abstract final class CatalogProposedCopy {
   static const searchHint = 'Search cars';
+  static const maxDaysHint = 'Rentals can be up to 30 days.';
 }

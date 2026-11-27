@@ -5,7 +5,7 @@ import 'package:car_rental_mobile/src/features/profile/presentation/change_passw
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_view_state.dart';
-import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

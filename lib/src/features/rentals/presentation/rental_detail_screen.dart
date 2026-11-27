@@ -1,12 +1,16 @@
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_card.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_area.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
+import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -77,7 +81,7 @@ class RentalDetailScreen extends StatelessWidget {
         child: switch (state.status) {
           RentalDetailStatus.loading => const _DetailSkeleton(),
           RentalDetailStatus.notFound => ListView(
-            padding: const EdgeInsets.all(16),
+            padding: centeredPadding(context, top: 16, bottom: 16),
             children: [
               StateMessage(
                 icon: Icons.help_outline,
@@ -101,7 +105,7 @@ class RentalDetailScreen extends StatelessWidget {
             ],
           ),
           RentalDetailStatus.failure => ListView(
-            padding: const EdgeInsets.all(16),
+            padding: centeredPadding(context, top: 16, bottom: 16),
             children: [
               StateMessage(
                 icon: Icons.error_outline,
@@ -303,7 +307,7 @@ class _ReadyBody extends StatelessWidget {
     final refresh = screen.onRefresh;
     return refresh == null
         ? list
-        : RefreshIndicator(onRefresh: refresh, child: list);
+        : RefreshArea(onRefresh: refresh, child: list);
   }
 }
 
@@ -851,8 +855,8 @@ class _DetailSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SkeletonList(
+      padding: centeredPadding(context, top: 16, bottom: 16),
       children: const [
         SkeletonBox(width: 220, height: 28),
         SizedBox(height: 12),

@@ -4,7 +4,7 @@ import 'package:car_rental_mobile/src/features/profile/application/account_cubit
 import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/account_screen.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/refresh_on_resume.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_on_resume.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

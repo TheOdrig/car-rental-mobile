@@ -6,6 +6,8 @@ import 'package:car_rental_mobile/src/features/profile/presentation/profile_edit
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_view_state.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -175,6 +177,103 @@ void main() {
     });
   });
 
+  group('quality pass', () {
+    testWidgets('a new result scrolls back to the top of the form', (
+      tester,
+    ) async {
+      await pumpPhoneWidget(
+        tester,
+        _screen(ProfileEditViewState(profile: fixtureProfile)),
+        height: 500,
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scrollable.position.pixels, greaterThan(0));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          home: _screen(
+            ProfileEditViewState(
+              profile: fixtureProfile,
+              note: const ResultNote.success(ProfileCopy.updateSuccess),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .pixels,
+        0,
+      );
+      expect(find.text(ProfileCopy.updateSuccess), findsOneWidget);
+    });
+
+    testWidgets('leaving with unsaved changes asks to discard', (tester) async {
+      var left = 0;
+      await pumpPhoneWidget(
+        tester,
+        ProfileEditScreen(
+          state: ProfileEditViewState(profile: fixtureProfile),
+          imageBuilder: fixtureImageBuilder,
+          onBack: () => left++,
+          onRetry: () {},
+          onSave: (_) {},
+          onChangePhoto: () {},
+          onRemovePhoto: () {},
+        ),
+        height: 1600,
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(left, 1);
+
+      await tester.enterText(find.widgetWithText(TextField, 'Rivers'), 'Hale');
+      await tester.pump();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(ProfileCopy.discardTitle), findsOneWidget);
+      expect(find.text(ProfileCopy.discardMessage), findsOneWidget);
+      await tester.tap(find.text(ProfileCopy.discardKeep));
+      await tester.pumpAndSettle();
+      expect(left, 1);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ProfileCopy.discardConfirm));
+      await tester.pumpAndSettle();
+      expect(left, 2);
+    });
+
+    testWidgets('errors update as the user types after the first submit', (
+      tester,
+    ) async {
+      await pumpPhoneWidget(
+        tester,
+        _screen(ProfileEditViewState(profile: fixtureProfile)),
+        height: 1600,
+      );
+      await tester.enterText(find.byType(TextField).at(3), '1');
+      await tester.pump();
+      expect(find.text(ProfileCopy.phoneInvalid), findsNothing);
+      await tester.tap(find.text(ProfileCopy.saveChanges));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(3), '12');
+      await tester.pumpAndSettle();
+      expect(find.text(ProfileCopy.phoneInvalid), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(3), '5550100');
+      await tester.pumpAndSettle();
+      expect(find.text(ProfileCopy.phoneInvalid), findsNothing);
+    });
+  });
+
   group('PRF-03 avatar', () {
     testWidgets('the camera button asks for a photo, Remove Photo removes', (
       tester,
@@ -191,6 +290,17 @@ void main() {
       );
       await tester.tap(find.byIcon(Icons.photo_camera_outlined));
       await tester.tap(find.text(ProfileCopy.removePhoto));
+      await tester.pumpAndSettle();
+      expect(calls, ['change']);
+      expect(find.text(ProfileCopy.removePhotoTitle), findsOneWidget);
+      expect(find.text(ProfileCopy.removePhotoMessage), findsOneWidget);
+      await tester.tap(find.text(ProfileCopy.removePhotoCancel));
+      await tester.pumpAndSettle();
+      expect(calls, ['change']);
+      await tester.tap(find.text(ProfileCopy.removePhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ProfileCopy.removePhotoConfirm));
+      await tester.pumpAndSettle();
       expect(calls, ['change', 'remove']);
     });
 

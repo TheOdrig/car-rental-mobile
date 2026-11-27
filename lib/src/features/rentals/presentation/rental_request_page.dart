@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:car_rental_mobile/src/features/rentals/application/rental_request_cubit.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/refresh_on_resume.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_request_screen.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_view_mappers.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_on_resume.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

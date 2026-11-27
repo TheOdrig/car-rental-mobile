@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
 import 'package:car_rental_mobile/src/features/payments/presentation/pay_rental_screen.dart';
 import 'package:car_rental_mobile/src/features/payments/presentation/pay_rental_view_mappers.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/refresh_on_resume.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_on_resume.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

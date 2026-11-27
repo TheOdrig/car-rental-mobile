@@ -1,157 +1,10 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_summary.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
-
-class CarImagePlaceholder extends StatelessWidget {
-  const CarImagePlaceholder({
-    required this.label,
-    this.aspectRatio = 16 / 10,
-    super.key,
-  });
-
-  final String label;
-  final double aspectRatio;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AspectRatio(
-      aspectRatio: aspectRatio,
-      child: Semantics(
-        label: label,
-        image: true,
-        child: ExcludeSemantics(
-          child: ColoredBox(
-            color: scheme.surfaceContainerHighest,
-            child: Center(
-              child: Icon(
-                Icons.directions_car_outlined,
-                size: 48,
-                color: scheme.onSurfaceVariant.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class CarImage extends StatelessWidget {
-  const CarImage({
-    required this.label,
-    this.url,
-    this.aspectRatio = 16 / 10,
-    super.key,
-  });
-
-  final String label;
-  final String? url;
-  final double aspectRatio;
-
-  @override
-  Widget build(BuildContext context) {
-    final placeholder = CarImagePlaceholder(
-      label: label,
-      aspectRatio: aspectRatio,
-    );
-    final source = url;
-    if (source == null || source.isEmpty) return placeholder;
-    return AspectRatio(
-      aspectRatio: aspectRatio,
-      child: Semantics(
-        label: label,
-        image: true,
-        child: ExcludeSemantics(
-          child: Image.network(
-            source,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            loadingBuilder: (context, child, progress) =>
-                progress == null ? child : placeholder,
-            errorBuilder: (context, error, stackTrace) => placeholder,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class SkeletonBox extends StatelessWidget {
-  const SkeletonBox({this.width, this.height = 16, super.key});
-
-  final double? width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(4),
-        ),
-      ),
-    );
-  }
-}
-
-class StateMessage extends StatelessWidget {
-  const StateMessage({
-    required this.icon,
-    required this.title,
-    required this.description,
-    this.action,
-    super.key,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 48),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 40, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            description,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-          if (action != null) ...[const SizedBox(height: 20), action!],
-        ],
-      ),
-    );
-  }
-}
 
 class PriceText extends StatelessWidget {
   const PriceText({
@@ -327,7 +180,7 @@ class CarCardSkeleton extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 16 / 10,
-            child: SizedBox.expand(child: _SkeletonFill()),
+            child: SizedBox.expand(child: SkeletonFill()),
           ),
           Padding(
             padding: EdgeInsets.all(12),
@@ -345,19 +198,6 @@ class CarCardSkeleton extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SkeletonFill extends StatelessWidget {
-  const _SkeletonFill();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
     );
   }

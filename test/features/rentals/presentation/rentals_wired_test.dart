@@ -4,7 +4,6 @@ import 'package:car_rental_mobile/src/dev_gallery/catalog_fixture_data.dart';
 import 'package:car_rental_mobile/src/dev_gallery/payment_fixture_data.dart';
 import 'package:car_rental_mobile/src/dev_gallery/rental_fixture_data.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/catalog_failure.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/payments/domain/payment_failure.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/application/rental_list_cubit.dart';
@@ -18,6 +17,7 @@ import 'package:car_rental_mobile/src/features/rentals/presentation/rental_list_
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_copy.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_request_page.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

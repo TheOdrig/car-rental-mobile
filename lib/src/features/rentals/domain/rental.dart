@@ -7,6 +7,9 @@ enum RentalStatus {
   returned,
   cancelled;
 
+  bool get waitsOnAdmin =>
+      this == requested || this == confirmed || this == inUse;
+
   static RentalStatus? fromApi(String? value) {
     return switch (value) {
       'REQUESTED' => RentalStatus.requested,

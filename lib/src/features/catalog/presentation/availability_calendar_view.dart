@@ -1,6 +1,6 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/availability_calendar.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 

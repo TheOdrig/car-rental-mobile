@@ -4,7 +4,7 @@ import 'package:car_rental_mobile/src/features/damages/application/damage_detail
 import 'package:car_rental_mobile/src/features/damages/presentation/damage_detail_screen.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damage_photo_viewer.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/refresh_on_resume.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_on_resume.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,10 +42,17 @@ class DamageDetailPage extends StatelessWidget {
             imageBuilder: imageBuilder,
             onBack: onBack,
             onRetry: () => unawaited(cubit.load()),
+            onRefresh: cubit.refresh,
             onDispute: onDispute,
             onOpenRental: onOpenRental,
-            onOpenPhoto: (photo) =>
-                unawaited(openDamagePhoto(context, photo, imageBuilder)),
+            onOpenPhoto: (photo) => unawaited(
+              openDamagePhoto(
+                context,
+                state.damage?.photos ?? [photo],
+                photo,
+                imageBuilder,
+              ),
+            ),
           );
         },
       ),

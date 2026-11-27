@@ -1,9 +1,11 @@
-import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_view_state.dart';
-import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/scroll_to_top.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:flutter/material.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
@@ -28,6 +30,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   late final TextEditingController _current;
   late final TextEditingController _next;
   late final TextEditingController _confirm;
+  final ScrollController _scroll = ScrollController();
+  bool _submitted = false;
   bool _showCurrent = false;
   bool _showNext = false;
   bool _showConfirm = false;
@@ -52,7 +56,30 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   void _changed() => setState(() {});
 
   @override
+  void didUpdateWidget(ChangePasswordScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final note = widget.state.note;
+    if (note == null) return;
+    final before = oldWidget.state.note;
+    if (before == null ||
+        before.message != note.message ||
+        before.tone != note.tone ||
+        (oldWidget.state.submitting && !widget.state.submitting)) {
+      scrollToTopAfterBuild(context, _scroll);
+    }
+  }
+
+  PasswordFormErrors get _errors => validatePasswordChange(
+    PasswordFormData(
+      current: _current.text,
+      next: _next.text,
+      confirm: _confirm.text,
+    ),
+  );
+
+  @override
   void dispose() {
+    _scroll.dispose();
     _current.dispose();
     _next.dispose();
     _confirm.dispose();
@@ -61,6 +88,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   void _submit() {
     if (widget.state.submitting || !_dirty) return;
+    setState(() => _submitted = true);
     widget.onSubmit(
       PasswordFormData(
         current: _current.text,
@@ -83,10 +111,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         scrolledUnderElevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        controller: _scroll,
+        padding: centeredPadding(context, top: 8, bottom: 24),
         children: [
           if (state.note != null) ...[
-            ResultNoteBanner(note: state.note!),
+            NoticeBanner.forNote(state.note!),
             const SizedBox(height: 16),
           ],
           SectionCard(
@@ -98,10 +127,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              AppTextField(
                 label: ProfileCopy.currentPasswordLabel,
                 controller: _current,
                 errorText: state.currentError,
+                live: _submitted,
+                liveError: (_) => _errors.current,
                 enabled: enabled,
                 obscure: !_showCurrent,
                 onToggleObscure: () =>
@@ -110,10 +141,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 textInputAction: TextInputAction.next,
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              AppTextField(
                 label: ProfileCopy.newPasswordLabel,
                 controller: _next,
                 errorText: state.newError,
+                live: _submitted,
+                liveError: (_) => _errors.next,
                 enabled: enabled,
                 obscure: !_showNext,
                 onToggleObscure: () => setState(() => _showNext = !_showNext),
@@ -126,10 +159,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              AppTextField(
                 label: ProfileCopy.confirmPasswordLabel,
                 controller: _confirm,
                 errorText: state.confirmError,
+                live: _submitted,
+                liveError: (_) => _errors.confirm,
                 enabled: enabled,
                 obscure: !_showConfirm,
                 onToggleObscure: () =>

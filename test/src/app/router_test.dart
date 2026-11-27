@@ -866,7 +866,7 @@ void main() {
       await tester.tap(find.text(AuthCopy.forgotPasswordLink));
       await tester.pumpAndSettle();
       expect(find.text(AuthCopy.forgotTitle), findsOneWidget);
-      expect(find.text(AuthProposedCopy.resetInBrowserNote), findsOneWidget);
+      expect(find.text(AuthProposedCopy.resetInBrowserNote), findsNothing);
     });
 
     group('rentals S4', () {

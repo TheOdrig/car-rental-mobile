@@ -5,9 +5,13 @@ import 'package:car_rental_mobile/src/features/catalog/domain/similar_car.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/availability_calendar_view.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/booking_card.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/similar_cars_section.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
+import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -87,7 +91,7 @@ class CarDetailScreen extends StatelessWidget {
       body: switch (state.status) {
         CarDetailStatus.loading => const _DetailSkeleton(),
         CarDetailStatus.notFound => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.directions_car_outlined,
@@ -101,7 +105,7 @@ class CarDetailScreen extends StatelessWidget {
           ],
         ),
         CarDetailStatus.failure => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             StateMessage(
               icon: Icons.error_outline,
@@ -161,7 +165,7 @@ class _ReadyBody extends StatelessWidget {
       ),
     ];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: centeredPadding(context, top: 0, bottom: 32),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -376,8 +380,8 @@ class _DetailSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+    return SkeletonList(
+      padding: centeredPadding(context, top: 0, bottom: 32),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),

@@ -1,6 +1,7 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/similar_car.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -20,7 +21,6 @@ class SimilarCarsSection extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       container: true,
-      label: CatalogCopy.similarSection,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
