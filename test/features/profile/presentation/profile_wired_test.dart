@@ -440,11 +440,30 @@ void main() {
       expect(find.text(ProfileCopy.avatarInvalidType), findsOneWidget);
     });
 
+    testWidgets('a file over 5 MB shows the web size message', (tester) async {
+      picker.onPick = () async => PickedAvatar(
+        name: 'big.png',
+        mimeType: 'image/png',
+        sizeBytes: 5 * 1024 * 1024 + 1,
+        read: () async => Uint8List(3),
+      );
+      await open(tester);
+
+      await tester.tap(find.byTooltip(ProfileCopy.changePicture));
+      await tester.pumpAndSettle();
+
+      expect(repo.uploads, isEmpty);
+      expect(find.text(ProfileCopy.avatarTooLarge), findsOneWidget);
+    });
+
     testWidgets('Remove Photo clears the avatar', (tester) async {
       await open(tester);
       repo.onProfile = () async => _profile.withAvatar(null);
 
       await tester.tap(find.text(ProfileCopy.removePhoto));
+      await tester.pumpAndSettle();
+      expect(repo.removeCalls, 0);
+      await tester.tap(find.text(ProfileCopy.removePhotoConfirm));
       await tester.pumpAndSettle();
 
       expect(repo.removeCalls, 1);

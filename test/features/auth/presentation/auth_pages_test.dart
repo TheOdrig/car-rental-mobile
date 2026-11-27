@@ -259,15 +259,16 @@ void main() {
       );
     }
 
-    testWidgets('AUT-08 default state shows the form and the browser note', (
-      tester,
-    ) async {
-      await pumpForgot(tester, const ForgotPasswordState());
+    testWidgets(
+      'AUT-08 default state shows the form without the browser note',
+      (tester) async {
+        await pumpForgot(tester, const ForgotPasswordState());
 
-      expect(find.text(AuthCopy.forgotTitle), findsOneWidget);
-      expect(find.text(AuthCopy.sendResetLink), findsOneWidget);
-      expect(find.text(AuthProposedCopy.resetInBrowserNote), findsOneWidget);
-    });
+        expect(find.text(AuthCopy.forgotTitle), findsOneWidget);
+        expect(find.text(AuthCopy.sendResetLink), findsOneWidget);
+        expect(find.text(AuthProposedCopy.resetInBrowserNote), findsNothing);
+      },
+    );
 
     testWidgets(
       'AUT-08 sent state shows the confirmation and the browser note',

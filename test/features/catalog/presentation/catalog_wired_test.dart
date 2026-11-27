@@ -252,11 +252,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(CatalogCopy.showing(12, 14)), findsOneWidget);
 
-      await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -6000),
+      );
       await tester.pumpAndSettle();
 
       expect(repository.searches.map((q) => q.page), [0, 1]);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -6000),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Brand Model 14'), findsOneWidget);
     });
@@ -278,9 +284,15 @@ void main() {
       await pumpList(tester);
       await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -6000),
+      );
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -6000),
+      );
       await tester.pumpAndSettle();
       expect(find.text(CatalogCopy.tryAgain), findsOneWidget);
       expect(find.text('Brand Model 12'), findsOneWidget);
@@ -288,7 +300,10 @@ void main() {
       failing = false;
       await tester.tap(find.text(CatalogCopy.tryAgain));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).first, const Offset(0, -6000));
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -6000),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(CatalogCopy.tryAgain), findsNothing);
@@ -300,7 +315,10 @@ void main() {
       await tester.pumpAndSettle();
       repository.searches.clear();
 
-      await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, 400),
+      );
       await tester.pumpAndSettle();
 
       expect(repository.searches.single.page, 0);
