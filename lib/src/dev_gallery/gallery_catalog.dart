@@ -320,21 +320,21 @@ const openQuestions = <OpenQuestion>[
 
 const rootDecisions = <String, String>{
   'D-08':
-      'Owner: register uses the API RegisterRequest fields only; no '
+      'Decision: register uses the API RegisterRequest fields only; no '
       'confirm-password in v1 (whether change-password keeps its confirm '
       'field is O-15).',
   'D-21':
-      'Owner O-10: no Driver Details card on rental detail; account data '
+      'Decision O-10: no Driver Details card on rental detail; account data '
       'lives on the Account tab (the account screen).',
   'D-04':
       'Payments go through the Stripe PaymentSheet (flutter_stripe) on the '
       'existing PaymentIntent endpoint, test mode only. A real sheet needs '
       'the API prod profile with test keys (PAY-05, O-11).',
   'D-18':
-      'Owner O-07: cancel only Requested rentals in v1; Confirmed cancel '
+      'Decision O-07: cancel only Requested rentals in v1; Confirmed cancel '
       'with refund copy comes with S5 (rental-cancel-confirmed).',
   'D-20':
-      'Owner O-09: the Pay entry is built behind one flag, off until S5; '
+      'Decision O-09: the Pay entry is built behind one flag, off until S5; '
       'pay-rental is the screen it opens.',
   'D-06':
       'No push notifications in v1; rental status is pulled by pull-to-'

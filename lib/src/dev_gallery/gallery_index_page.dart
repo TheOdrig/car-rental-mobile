@@ -53,7 +53,7 @@ class GalleryIndexPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const _Section(title: 'Root decisions behind S3 to S6'),
+                const _Section(title: 'Decisions behind S3 to S6'),
                 for (final entry in rootDecisions.entries)
                   ListTile(
                     dense: true,

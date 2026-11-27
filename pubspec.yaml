@@ -1,5 +1,5 @@
 name: car_rental_mobile
-description: "Customer mobile client for the car rental platform."
+description: "Flutter customer app for the Car Rental platform: browse cars, request and pay for rentals, and follow them."
 publish_to: 'none'
 
 version: 1.0.0+1
