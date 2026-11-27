@@ -275,7 +275,7 @@ void main() {
       expect(padding, const EdgeInsets.fromLTRB(16, 8, 16, 24));
     });
 
-    testWidgets('decode width follows the laid out width and pixel ratio', (
+    testWidgets('decode pixels follow the laid out size and pixel ratio', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 3;
@@ -286,8 +286,8 @@ void main() {
         _app(
           Builder(
             builder: (context) {
-              width = imageDecodeWidth(context, 100);
-              unusable = imageDecodeWidth(context, double.infinity);
+              width = imageDecodePixels(context, 100);
+              unusable = imageDecodePixels(context, double.infinity);
               return const SizedBox();
             },
           ),
