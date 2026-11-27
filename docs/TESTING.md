@@ -40,7 +40,7 @@ Shared fakes live in `test/support/`. `phone_harness.dart` pumps a screen at pho
 
 ## Test count
 
-As of 2026-11-27 (Flutter 3.47.6): 2632 tests pass, measured with `flutter test` at the commit that added this page. The number changes with every test added, so treat it as a snapshot.
+As of 2026-11-27 (Flutter 3.47.6): 2630 tests pass, measured with `flutter test` at the commit that added this page. The number changes with every test added, so treat it as a snapshot.
 
 ## Live smoke scripts
 

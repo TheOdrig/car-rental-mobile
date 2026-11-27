@@ -1,6 +1,6 @@
 # Car Rental mobile documentation
 
-Documentation for the Flutter customer client of the [Car Rental API](https://github.com/TheOdrig/car-rental). The app is an Android-first portfolio project; the [web client](https://github.com/TheOdrig/car-rental-web) covers the admin side. Start with the architecture to see how the app is organised, or with the development guide to run a local checkout.
+Documentation for the Flutter customer client of the [Car Rental API](https://github.com/TheOdrig/car-rental-api). The app is an Android-first portfolio project; the [web client](https://github.com/TheOdrig/car-rental-web) covers the admin side. Start with the architecture to see how the app is organised, or with the development guide to run a local checkout.
 
 | Page | Read it to |
 | --- | --- |

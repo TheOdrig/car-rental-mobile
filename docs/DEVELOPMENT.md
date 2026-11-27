@@ -35,7 +35,7 @@ A missing, malformed or (in a release build) non-https URL stops startup with a 
 
 ## Run the API locally
 
-The app talks to the [Car Rental API](https://github.com/TheOdrig/car-rental). In a checkout of it:
+The app talks to the [Car Rental API](https://github.com/TheOdrig/car-rental-api). In a checkout of it:
 
 ```powershell
 docker compose up --build

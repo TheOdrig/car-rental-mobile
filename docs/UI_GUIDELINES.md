@@ -35,7 +35,7 @@ A failure is never shown with the success tone, and a banner is not a tooltip fo
 
 ## Copy rules
 
-- English only; there is no localisation layer.
+- English only; there is no localization layer.
 - An error says what failed and, when the reader can act, what to do next ("Check your connection and try again."). It never shows a status code, a stack trace or a raw exception.
 - Text from the API is shown only where the API owns the message, such as a field validation message or a damage dispute rejection. Everything else maps to app copy.
 - Titles and buttons follow the capitalisation of the web client; new sentences use sentence case.

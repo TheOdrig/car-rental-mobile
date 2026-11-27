@@ -1,6 +1,6 @@
 # Architecture
 
-How the Car Rental mobile client is organised and why. The app is a Flutter customer client for the [Car Rental API](https://github.com/TheOdrig/car-rental); admin features stay on the [web client](https://github.com/TheOdrig/car-rental-web). Statements below describe the code at the time of writing and name the file or test that backs them.
+How the Car Rental mobile client is organised and why. The app is a Flutter customer client for the [Car Rental API](https://github.com/TheOdrig/car-rental-api); admin features stay on the [web client](https://github.com/TheOdrig/car-rental-web). Statements below describe the code at the time of writing and name the file or test that backs them.
 
 ## Layers
 

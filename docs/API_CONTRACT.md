@@ -1,6 +1,6 @@
 # API contract
 
-The app consumes the [Car Rental API](https://github.com/TheOdrig/car-rental). It does not use a generated client. The Dio adapters are hand-written, and a pinned copy of the API's published contract keeps them honest.
+The app consumes the [Car Rental API](https://github.com/TheOdrig/car-rental-api). It does not use a generated client. The Dio adapters are hand-written, and a pinned copy of the API's published contract keeps them honest.
 
 ## The pinned snapshot
 
