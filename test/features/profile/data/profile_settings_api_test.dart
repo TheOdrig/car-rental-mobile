@@ -52,7 +52,7 @@ ResponseBody _problem(
 }, contentType: 'application/problem+json');
 
 void main() {
-  group('PRF-01 profile', () {
+  group('profile', () {
     test('reads GET /users/me/profile into ProfileDetails', () async {
       final adapter = FakeAdapter((_) async => jsonBody(200, userJson()));
 
@@ -171,7 +171,7 @@ void main() {
     });
   });
 
-  group('PRF-02 password', () {
+  group('password', () {
     test('POST sends exactly the current and new password', () async {
       final adapter = FakeAdapter(
         (_) async =>
@@ -190,7 +190,7 @@ void main() {
       });
     });
 
-    test('D-28 the confirm field is never part of the request', () async {
+    test('the confirm field is never part of the request', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {'message': 'ok'}),
       );
@@ -257,7 +257,7 @@ void main() {
     });
   });
 
-  group('PRF-03 avatar', () {
+  group('avatar', () {
     test('POST sends the picture as the multipart field avatar', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {

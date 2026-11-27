@@ -62,7 +62,7 @@ const _selectedState = CarFiltersViewState(
 final carFiltersScreen = GalleryScreen(
   id: 'car-filters',
   title: 'Car filters',
-  decisionRefs: const ['F-03', 'CAT-02'],
+  area: 'Catalog',
   states: [
     GalleryState(
       id: 'default',
@@ -113,7 +113,7 @@ final carFiltersScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/widgets/car-filters/ui/filter-sidebar.tsx; '
-          'CAT-02',
+          'options come from the filter-options endpoint',
     ),
     ElementGroup(
       name: 'Section "Brand" from the brands option list',
@@ -135,11 +135,11 @@ final carFiltersScreen = GalleryScreen(
           'Bottom sheet over the list, chips for options, pinned Apply '
           'button, section order',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
-    'Price range per day slider (O-05)',
+    'Price range per day slider',
     'Seats and production year filters (web store only, no UI)',
   ],
 );

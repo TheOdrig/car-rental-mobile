@@ -41,21 +41,18 @@ ResponseBody _profile401(RequestOptions options) {
 
 void main() {
   group('restore through repository, interceptor and refresh', () {
-    test(
-      'AUT-03 a 401 then a successful refresh restores the profile',
-      () async {
-        final flow = _Flow(
-          profile: (o) async => _profile401(o),
-          refresh: (_) async =>
-              jsonBody(200, authResponse(access: 'a2', refresh: 'r2')),
-        );
+    test('a 401 then a successful refresh restores the profile', () async {
+      final flow = _Flow(
+        profile: (o) async => _profile401(o),
+        refresh: (_) async =>
+            jsonBody(200, authResponse(access: 'a2', refresh: 'r2')),
+      );
 
-        final profile = await flow.repository.restore();
+      final profile = await flow.repository.restore();
 
-        expect(profile?.username, 'jane');
-        expect(flow.store.tokens?.refreshToken, 'r2');
-      },
-    );
+      expect(profile?.username, 'jane');
+      expect(flow.store.tokens?.refreshToken, 'r2');
+    });
 
     test(
       'M2 a 401 then a refresh timeout is a network failure and keeps tokens',
@@ -119,7 +116,7 @@ void main() {
     });
 
     test(
-      'AUT-03 a 401 then a rejected refresh clears tokens and restores nothing',
+      'a 401 then a rejected refresh clears tokens and restores nothing',
       () async {
         final flow = _Flow(
           profile: (o) async => _profile401(o),

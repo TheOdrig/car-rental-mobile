@@ -23,7 +23,7 @@ void main() {
     changes.stream.listen((_) => notifications++);
   });
 
-  group('DMG-01 DamageListCubit', () {
+  group('DamageListCubit', () {
     test('loads the list', () async {
       repo.onMine = () async => [damageCharged, damageDisputed];
       final cubit = DamageListCubit(repository: repo, changes: changes);
@@ -84,7 +84,7 @@ void main() {
     });
   });
 
-  group('DMG-01 DamageDetailCubit', () {
+  group('DamageDetailCubit', () {
     test('loads one damage', () async {
       repo.onDamage = (_) async => damageCharged;
       final cubit = DamageDetailCubit(
@@ -148,7 +148,7 @@ void main() {
     });
   });
 
-  group('DMG-02 DamageDisputeCubit', () {
+  group('DamageDisputeCubit', () {
     DamageDisputeCubit cubit() =>
         DamageDisputeCubit(repository: repo, changes: changes, damageId: 2201);
 
@@ -202,7 +202,7 @@ void main() {
       expect(notifications, 1);
     });
 
-    test('D-33 a refused status shows the API message and re-reads', () async {
+    test('a refused status shows the API message and re-reads', () async {
       repo.onDispute = (_, _, _) => Future.error(
         const DamageDisputeRejectedFailure(
           message: 'Cannot create dispute in current status: DISPUTED',

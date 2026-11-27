@@ -196,7 +196,7 @@ Future<void> main(List<String> args) async {
 
   final missing = await _errorOf(payments.createPaymentIntent(999999999));
   _check(
-    'PAY-01 an unknown rental maps to PaymentNotFoundFailure',
+    'an unknown rental maps to PaymentNotFoundFailure',
     missing is PaymentNotFoundFailure,
     '$missing',
   );
@@ -210,13 +210,13 @@ Future<void> main(List<String> args) async {
   );
   final early = await _errorOf(payments.createPaymentIntent(near.id));
   _check(
-    'RNT-02 payment-intent on a REQUESTED rental maps to not confirmed',
+    'payment-intent on a REQUESTED rental maps to not confirmed',
     early is PaymentNotConfirmedFailure,
     '$early',
   );
   final none = await _errorOf(payments.getPayment(near.id));
   _check(
-    'PAY-03 a rental with no payment maps to PaymentNotFoundFailure',
+    'a rental with no payment maps to PaymentNotFoundFailure',
     none is PaymentNotFoundFailure,
     '$none',
   );
@@ -263,7 +263,7 @@ Future<void> main(List<String> args) async {
   final intent = await payments.createPaymentIntent(near.id);
   final key = intent.publishableKey;
   _check(
-    'PAY-05 D-23 the dev stub returns the intent already AUTHORIZED',
+    'the dev stub returns the intent already AUTHORIZED',
     intent.status == RentalPaymentStatus.authorized &&
         intent.isSecured &&
         intent.clientSecret.startsWith('stub_secret_') &&
@@ -272,18 +272,18 @@ Future<void> main(List<String> args) async {
         'publishable key ${key == null || key.isEmpty ? 'absent' : 'present'}',
   );
   _check(
-    'D-04 D-23 the app would skip the sheet: secured, and no pk_test_ key',
+    'the app would skip the sheet: secured, and no pk_test_ key',
     intent.isSecured && !isTestPublishableKey(key),
   );
   final again = await payments.createPaymentIntent(near.id);
   _check(
-    'PAY-01 the payment intent is idempotent',
+    'the payment intent is idempotent',
     again.paymentId == intent.paymentId,
     'payment ${intent.paymentId}',
   );
   final summary = await payments.getPayment(near.id);
   _check(
-    'PAY-03 GET /payment reads AUTHORIZED with the rental total',
+    'GET /payment reads AUTHORIZED with the rental total',
     summary.status == RentalPaymentStatus.authorized &&
         (summary.amount - confirmed.totalPrice).abs() < 0.005 &&
         (summary.refundedAmount ?? 0) == 0,
@@ -291,7 +291,7 @@ Future<void> main(List<String> args) async {
   );
   final shown = cancelOutcomeFor(confirmed.status, summary.status);
   _check(
-    'D-25 the Confirmed cancel dialog would state the hold is released',
+    'the Confirmed cancel dialog would state the hold is released',
     shown == CancelPaymentOutcome.authorized,
     '$shown',
   );
@@ -299,20 +299,20 @@ Future<void> main(List<String> args) async {
   final fresh = await rentals.rental(near.id);
   final freshPayment = await payments.getPayment(near.id);
   _check(
-    'D-18 the re-read before cancel still allows it and matches the dialog',
+    'the re-read before cancel still allows it and matches the dialog',
     apiAllowsCancel(fresh.status) &&
         cancelOutcomeFor(fresh.status, freshPayment.status) == shown,
   );
   final cancelled = await rentals.cancelRental(near.id);
   final after = await payments.getPayment(near.id);
   _check(
-    'D-18 the Confirmed rental is cancelled by the customer',
+    'the Confirmed rental is cancelled by the customer',
     cancelled.status == RentalStatus.cancelled &&
         cancelled.cancelledBy == CancelledBy.customer,
     '${cancelled.status} by ${cancelled.cancelledBy}',
   );
   _check(
-    'PAY-07 the payment becomes CANCELLED with nothing taken',
+    'the payment becomes CANCELLED with nothing taken',
     after.status == RentalPaymentStatus.cancelled &&
         (after.refundedAmount ?? 0) == 0,
     '${after.status}, refunded ${after.refundedAmount ?? 0}',
@@ -321,7 +321,7 @@ Future<void> main(List<String> args) async {
   final closed = await _errorOf(payments.createPaymentIntent(near.id));
   final reread = await rentals.rental(near.id);
   _check(
-    'PAY-06 D-24 payment-intent on a cancelled rental is refused and the '
+    'payment-intent on a cancelled rental is refused and the '
         're-read says cancelled',
     (closed is PaymentNotConfirmedFailure ||
             closed is PaymentConflictFailure) &&
@@ -335,7 +335,7 @@ Future<void> main(List<String> args) async {
   final opens = window is PaymentWindowNotOpenFailure ? window.opensOn : null;
   final farConfirmed = await rentals.rental(far.id);
   _check(
-    'PAY-06 an early payment-intent maps to window not open with the date',
+    'an early payment-intent maps to window not open with the date',
     opens != null &&
         opens.isBefore(far.startDate) &&
         farConfirmed.paymentOpensOn == opens &&
@@ -350,7 +350,7 @@ Future<void> main(List<String> args) async {
     }),
   );
   _check(
-    'D-25 an unpaid Confirmed rental has no secured payment and would say '
+    'an unpaid Confirmed rental has no secured payment and would say '
     'nothing was taken',
     (farError == null || farError is PaymentNotFoundFailure) &&
         !(farPayment?.status.isSecured ?? false) &&

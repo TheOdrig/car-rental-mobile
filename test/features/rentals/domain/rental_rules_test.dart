@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/phone_harness.dart';
 
 void main() {
-  test('RNT-03 every API RentalStatus value maps to a status', () {
+  test('every API RentalStatus value maps to a status', () {
     for (final value in [
       'REQUESTED',
       'CONFIRMED',
@@ -44,7 +44,7 @@ void main() {
     expect(RentalPaymentStatus.pending.isSecured, isFalse);
   });
 
-  test('RNT-04 the app offers Cancel on Requested only (O-07); the API '
+  test('the app offers Cancel on Requested only; the API '
       'allows Requested and Confirmed', () {
     expect(canCancelFromApp(RentalStatus.requested), isTrue);
     expect(canCancelFromApp(RentalStatus.confirmed), isFalse);
@@ -87,7 +87,7 @@ void main() {
     expect(isPaymentWindowOpen(null, today), isTrue);
   });
 
-  test('RNT-03 formatting of reference, days and date time', () {
+  test('formatting of reference, days and date time', () {
     expect(rentalReference(7), 'CR-000007');
     expect(rentalReference(1042), 'CR-001042');
     expect(formatDays(1), '1 day');
@@ -121,52 +121,48 @@ void main() {
     );
   });
 
-  test(
-    'D-22 the daily rate is the base rate that multiplies to the subtotal',
-    () {
-      expect(baseDailyRate(rentalRequested), 52);
-      expect(baseDailyRate(stressRental), 1234567.89);
-      expect(dailyRateIsRounded(rentalRequested), isFalse);
-      expect(dailyRateIsRounded(stressRental), isFalse);
-      final thirds = Rental(
-        id: 1,
-        startDate: DateTime(2027, 3, 12),
-        endDate: DateTime(2027, 3, 14),
-        days: 3,
-        dailyPrice: 30,
-        totalPrice: 90,
-        currency: 'USD',
-        status: RentalStatus.requested,
-        createTime: DateTime(2027, 3, 9),
-        originalPrice: 100,
-        totalSavings: 10,
-      );
-      expect(baseDailyRate(thirds), 33.33);
-      expect(dailyRateIsRounded(thirds), isTrue);
-    },
-  );
+  test('the daily rate is the base rate that multiplies to the subtotal', () {
+    expect(baseDailyRate(rentalRequested), 52);
+    expect(baseDailyRate(stressRental), 1234567.89);
+    expect(dailyRateIsRounded(rentalRequested), isFalse);
+    expect(dailyRateIsRounded(stressRental), isFalse);
+    final thirds = Rental(
+      id: 1,
+      startDate: DateTime(2027, 3, 12),
+      endDate: DateTime(2027, 3, 14),
+      days: 3,
+      dailyPrice: 30,
+      totalPrice: 90,
+      currency: 'USD',
+      status: RentalStatus.requested,
+      createTime: DateTime(2027, 3, 9),
+      originalPrice: 100,
+      totalSavings: 10,
+    );
+    expect(baseDailyRate(thirds), 33.33);
+    expect(dailyRateIsRounded(thirds), isTrue);
+  });
 
-  testWidgets(
-    'D-22 the detail shows the base daily rate, not the effective one',
-    (tester) async {
-      await pumpPhoneWidget(
-        tester,
-        rentalDetailBody(
-          RentalDetailViewState(
-            today: rentalFixtureToday,
-            rental: rentalRequested,
-          ),
+  testWidgets('the detail shows the base daily rate, not the effective one', (
+    tester,
+  ) async {
+    await pumpPhoneWidget(
+      tester,
+      rentalDetailBody(
+        RentalDetailViewState(
+          today: rentalFixtureToday,
+          rental: rentalRequested,
         ),
-        height: 3000,
-      );
+      ),
+      height: 3000,
+    );
 
-      expect(find.text(r'$52.00'), findsWidgets);
-      expect(find.text(r'$49.14'), findsNothing);
-      expect(find.text(RentalsCopy.dailyRate), findsOneWidget);
-    },
-  );
+    expect(find.text(r'$52.00'), findsWidgets);
+    expect(find.text(r'$49.14'), findsNothing);
+    expect(find.text(RentalsCopy.dailyRate), findsOneWidget);
+  });
 
-  group('findCreatedRental (RNT-01 reconcile)', () {
+  group('findCreatedRental', () {
     final sentAt = DateTime.utc(2027, 3, 10, 12);
     final draft = RentalDraft(
       carId: 101,

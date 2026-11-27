@@ -176,7 +176,7 @@ Future<void> main(List<String> args) async {
     (rental.dailyPrice - preview.effectiveDailyPrice).abs() < 0.005,
   );
   _check(
-    'D-22 the shown daily rate is the base rate and multiplies to the subtotal',
+    'the shown daily rate is the base rate and multiplies to the subtotal',
     (baseDailyRate(rental) - preview.basePrice).abs() < 0.005 &&
         !dailyRateIsRounded(rental),
     'base ${baseDailyRate(rental)}, rounded note: ${dailyRateIsRounded(rental)}',

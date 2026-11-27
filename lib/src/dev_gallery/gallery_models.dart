@@ -32,22 +32,18 @@ class GalleryScreen {
   const GalleryScreen({
     required this.id,
     required this.title,
-    required this.decisionRefs,
+    required this.area,
     required this.states,
     required this.groups,
     this.notRendered = const [],
-    this.status = 'proposed',
-    this.slice = 'S3',
   });
 
   final String id;
   final String title;
-  final List<String> decisionRefs;
+  final String area;
   final List<GalleryState> states;
   final List<ElementGroup> groups;
   final List<String> notRendered;
-  final String status;
-  final String slice;
 
   String get route => '/$id';
 
@@ -59,36 +55,4 @@ class GalleryScreen {
     }
     return states.first;
   }
-}
-
-class BlockedScreen {
-  const BlockedScreen({
-    required this.id,
-    required this.title,
-    required this.decisionRefs,
-    required this.openDecisionId,
-    required this.question,
-    required this.recommended,
-  });
-
-  final String id;
-  final String title;
-  final List<String> decisionRefs;
-  final String openDecisionId;
-  final String question;
-  final String recommended;
-}
-
-class OpenQuestion {
-  const OpenQuestion({
-    required this.id,
-    required this.question,
-    required this.recommended,
-    required this.blocks,
-  });
-
-  final String id;
-  final String question;
-  final String recommended;
-  final List<String> blocks;
 }

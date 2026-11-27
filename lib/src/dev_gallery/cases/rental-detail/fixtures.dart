@@ -59,18 +59,7 @@ CancelDialogState _dialog(CancelDialogPhase phase, {String? error}) {
 final rentalDetailScreen = GalleryScreen(
   id: 'rental-detail',
   title: 'Rental detail',
-  slice: 'S4',
-  decisionRefs: const [
-    'F-06',
-    'RNT-02',
-    'RNT-03',
-    'RNT-04',
-    'RNT-05',
-    'RNT-07',
-    'RNT-09',
-    'RNT-10',
-    'D-11',
-  ],
+  area: 'Rentals',
   states: [
     _state(
       'requested',
@@ -84,8 +73,7 @@ final rentalDetailScreen = GalleryScreen(
       'confirmed-pay',
       'Confirmed, pay now',
       'status CONFIRMED, paymentStatus absent, paymentOpensOn in the past, '
-          'paymentDueBy set. Pay now belongs to S5 (PAY-01); its behaviour '
-          'before S5 is open question O-09',
+          'paymentDueBy set. Pay now opens the pay-rental screen',
       _of(rentalConfirmedPayable),
     ),
     _state(
@@ -99,7 +87,7 @@ final rentalDetailScreen = GalleryScreen(
       'confirmed-authorized',
       'Confirmed, authorized',
       'status CONFIRMED with paymentStatus AUTHORIZED: "Payment '
-          'authorized", no Pay entry (PAY-04)',
+          'authorized", no Pay entry',
       _of(rentalConfirmedAuthorized),
     ),
     _state(
@@ -133,7 +121,7 @@ final rentalDetailScreen = GalleryScreen(
     _state(
       'cancel-confirm',
       'Cancel confirm',
-      'Cancel opens the confirmation (RNT-04); '
+      'Cancel opens the confirmation; '
           'POST /api/v1/rentals/1042/cancel runs only after Cancel Rental. '
           'The optional reason field of the API (max 500) is not asked, as '
           'on the web',
@@ -214,8 +202,7 @@ final rentalDetailScreen = GalleryScreen(
           'car-rental-web rental-detail.tsx (canCancel = status REQUESTED). '
           'The API also allows CONFIRMED (RentalStatus.canCancel, '
           'RentalLifecycleService.cancelRental refunds an authorized '
-          'payment); offering it on Confirmed is open question O-07 '
-          '(RNT-07)',
+          'payment); the app offers it on Confirmed',
     ),
     ElementGroup(
       name:
@@ -224,7 +211,7 @@ final rentalDetailScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/features/manage-rentals/ui/rental-detail/'
-          'cancel-rental-dialog.tsx (RNT-04)',
+          'cancel-rental-dialog.tsx',
     ),
     ElementGroup(
       name:
@@ -246,8 +233,7 @@ final rentalDetailScreen = GalleryScreen(
           'car-rental-web rental-detail.tsx and src/entities/rental/ui/'
           'rental-payment-note.tsx; fields paymentStatus, paymentDueBy, '
           'paymentOpensOn of RentalResponse. Entry point only: the payment '
-          'details call GET /rentals/{id}/payment and the Pay flow are S5 '
-          '(PAY-01, PAY-03)',
+          'details call GET /rentals/{id}/payment and the Pay flow are on pay-rental',
     ),
     ElementGroup(
       name: 'Vehicle Details: image, name, licence plate',
@@ -276,7 +262,7 @@ final rentalDetailScreen = GalleryScreen(
       source:
           'car-rental-web payment-summary-card.tsx; API RentalResponse '
           '(dailyPrice, days, originalPrice, priceAdjustments, '
-          'totalSavings, totalPrice, currency; no conversion, D-11)',
+          'totalSavings, totalPrice, currency; no conversion)',
     ),
     ElementGroup(
       name: 'Status Timeline: four steps, Rental Cancelled box',
@@ -297,16 +283,15 @@ final rentalDetailScreen = GalleryScreen(
           'Layout: single column, Payment card first, dialog as an overlay '
           'on the screen, stacked period cells',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
-    'Driver Details card (own name, username, email): open question O-10 '
-        '(RNT-10)',
-    'Damage reports card and the Report Damage entry (S6)',
+    'Driver Details card (own name, username, email): not built',
+    'Damage reports card and the Report Damage entry',
     'The separate Payment status card from GET /rentals/{id}/payment, '
-        '"Pay again" and payment failure text (S5)',
-    'Converted price notes (D-11, W-05)',
-    'Cancel on Confirmed (O-07)',
+        '"Pay again" and payment failure text',
+    'Converted price notes',
+    'Cancel on Confirmed',
   ],
 );

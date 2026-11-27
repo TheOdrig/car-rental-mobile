@@ -57,7 +57,7 @@ void main() {
     changes = DamagesChanges();
   });
 
-  group('DamageListPage DMG-01', () {
+  group('DamageListPage', () {
     Future<DamageListCubit> open(
       WidgetTester tester, {
       void Function(int)? onOpen,
@@ -132,7 +132,7 @@ void main() {
     });
   });
 
-  group('DamageDetailPage DMG-01 DMG-03', () {
+  group('DamageDetailPage', () {
     Future<DamageDetailCubit> open(
       WidgetTester tester, {
       VoidCallback? onDispute,
@@ -160,31 +160,30 @@ void main() {
       return cubit;
     }
 
-    testWidgets(
-      'D-31 photos load through the secure seam in a two-column grid',
-      (tester) async {
-        repo.onDamage = (_) async => damageCharged;
+    testWidgets('photos load through the secure seam in a two-column grid', (
+      tester,
+    ) async {
+      repo.onDamage = (_) async => damageCharged;
 
-        await open(tester);
+      await open(tester);
 
-        expect(find.byType(DamagePhotoTile), findsNWidgets(3));
-        expect(loader.loads, hasLength(3));
-        expect(
-          loader.loads.every(
-            (url) => url.startsWith('/api/v1/files/damage-photos/'),
-          ),
-          isTrue,
-        );
-        final first = tester.getTopLeft(find.byType(DamagePhotoTile).at(0));
-        final second = tester.getTopLeft(find.byType(DamagePhotoTile).at(1));
-        final third = tester.getTopLeft(find.byType(DamagePhotoTile).at(2));
-        expect(second.dy, first.dy);
-        expect(second.dx, greaterThan(first.dx));
-        expect(third.dy, greaterThan(first.dy));
-      },
-    );
+      expect(find.byType(DamagePhotoTile), findsNWidgets(3));
+      expect(loader.loads, hasLength(3));
+      expect(
+        loader.loads.every(
+          (url) => url.startsWith('/api/v1/files/damage-photos/'),
+        ),
+        isTrue,
+      );
+      final first = tester.getTopLeft(find.byType(DamagePhotoTile).at(0));
+      final second = tester.getTopLeft(find.byType(DamagePhotoTile).at(1));
+      final third = tester.getTopLeft(find.byType(DamagePhotoTile).at(2));
+      expect(second.dy, first.dy);
+      expect(second.dx, greaterThan(first.dx));
+      expect(third.dy, greaterThan(first.dy));
+    });
 
-    testWidgets('D-31 a tap opens the full-screen viewer with pinch zoom', (
+    testWidgets('a tap opens the full-screen viewer with pinch zoom', (
       tester,
     ) async {
       repo.onDamage = (_) async => damageCharged;
@@ -207,7 +206,7 @@ void main() {
       expect(find.byType(DamagePhotoViewer), findsNothing);
     });
 
-    testWidgets('DMG-03 a failed photo shows the broken tile, the rest load', (
+    testWidgets('a failed photo shows the broken tile, the rest load', (
       tester,
     ) async {
       repo.onDamage = (_) async => damageCharged;
@@ -278,7 +277,7 @@ void main() {
     });
   });
 
-  group('DamageDisputePage DMG-02', () {
+  group('DamageDisputePage', () {
     Future<void> open(WidgetTester tester, {VoidCallback? onDone}) async {
       final cubit = DamageDisputeCubit(
         repository: repo,
@@ -322,7 +321,7 @@ void main() {
       expect(done, 1);
     });
 
-    testWidgets('D-33 a refusal shows the failure title and the API message', (
+    testWidgets('a refusal shows the failure title and the API message', (
       tester,
     ) async {
       repo.onDispute = (_, _, _) => Future.error(

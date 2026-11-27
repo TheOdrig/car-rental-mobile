@@ -49,7 +49,7 @@ void main() {
     );
 
     blocTest<SessionCubit, SessionState>(
-      'AUT-06 restore goes unknown to restoring to signedIn with the profile',
+      'restore goes unknown to restoring to signedIn with the profile',
       setUp: () =>
           when(() => repository.restore()).thenAnswer((_) async => _jane),
       build: build,
@@ -85,7 +85,7 @@ void main() {
     );
 
     blocTest<SessionCubit, SessionState>(
-      'D-09 restore retries silently and signs in on a later attempt',
+      'restore retries silently and signs in on a later attempt',
       setUp: () {
         var calls = 0;
         when(() => repository.restore()).thenAnswer((_) async {
@@ -104,7 +104,7 @@ void main() {
     );
 
     blocTest<SessionCubit, SessionState>(
-      'D-09 restore gives up after three retries and shows login',
+      'restore gives up after three retries and shows login',
       setUp: () =>
           when(() => repository.restore()).thenThrow(const NetworkFailure()),
       build: build,
@@ -143,7 +143,7 @@ void main() {
     );
 
     blocTest<SessionCubit, SessionState>(
-      'AUT-03 a forced sign-out from the transport signs the session out',
+      'a forced sign-out from the transport signs the session out',
       build: build,
       seed: () => const SessionState.signedIn(_jane),
       act: (cubit) async {
@@ -165,7 +165,7 @@ void main() {
     );
 
     blocTest<SessionCubit, SessionState>(
-      'AUT-04 logout calls the repository and signs out',
+      'logout calls the repository and signs out',
       setUp: () => when(() => repository.logout()).thenAnswer((_) async {}),
       build: build,
       seed: () => const SessionState.signedIn(_jane),
@@ -187,7 +187,7 @@ void main() {
     LoginCubit build() => LoginCubit(repository: repository, session: session);
 
     blocTest<LoginCubit, LoginState>(
-      'AUT-01 success signs the session in',
+      'success signs the session in',
       setUp: () => when(
         () => repository.login(username: 'jane', password: 'secret-pass'),
       ).thenAnswer((_) async => _jane),
@@ -284,7 +284,7 @@ void main() {
         RegisterCubit(repository: repository, session: session);
 
     blocTest<RegisterCubit, RegisterState>(
-      'AUT-05 success signs the session in with the returned tokens',
+      'success signs the session in with the returned tokens',
       setUp: () =>
           when(() => repository.register(any())).thenAnswer((_) async => _jane),
       build: build,
@@ -414,7 +414,7 @@ void main() {
     ForgotPasswordCubit build() => ForgotPasswordCubit(repository: repository);
 
     blocTest<ForgotPasswordCubit, ForgotPasswordState>(
-      'AUT-05 success shows the sent confirmation for the address',
+      'success shows the sent confirmation for the address',
       setUp: () =>
           when(() => repository.forgotPassword(any())).thenAnswer((_) async {}),
       build: build,

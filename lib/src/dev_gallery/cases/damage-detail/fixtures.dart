@@ -40,8 +40,7 @@ GalleryState _state(
 final damageDetailScreen = GalleryScreen(
   id: 'damage-detail',
   title: 'Damage report',
-  slice: 'S6',
-  decisionRefs: const ['F-09', 'DMG-01', 'DMG-02', 'DMG-03', 'D-11'],
+  area: 'Damages',
   states: [
     _state(
       'default',
@@ -49,7 +48,7 @@ final damageDetailScreen = GalleryScreen(
       'GET /api/v1/damages/2201 returned DamageReportDto (status CHARGED, '
           'repairCostEstimate, customerLiability, three photos). Dispute '
           'Charge is offered only while the status is CHARGED. Photo URLs '
-          'need bearer headers (DMG-03 stays open): the gallery draws local '
+          'need bearer headers: the gallery draws local '
           'placeholders',
       _ready(damageCharged),
     ),
@@ -168,12 +167,12 @@ final damageDetailScreen = GalleryScreen(
           'stacked in one column',
       provenance: Provenance.proposed,
       source:
-          'The web shows a 2 to 4 column grid without a viewer; a tap to '
-          'enlarge is open decision O-18',
+          'The web shows a 2 to 4 column grid without a viewer; the app adds a tap to '
+          'enlarge with a full-screen viewer',
     ),
   ],
   notRendered: const [
-    'Tap to enlarge a photo: open decision O-18',
+    'Photo download',
     'Photo file size and upload time: DamagePhotoDto has them; the web '
         'does not show them, so they are not rendered',
     'Insurance deductible and assessment notes: DamageReportDto has them; '

@@ -165,27 +165,26 @@ void main() {
       expect(find.text('Payment opens on Mar 15, 2027'), findsOneWidget);
     });
 
-    testWidgets('Cancel is offered on Confirmed only behind the S5 gate', (
-      tester,
-    ) async {
-      final state = RentalDetailViewState(
-        today: rentalFixtureToday,
-        rental: rentalPayAuthorized,
-        payment: paymentInfo(summaryAuthorized),
-      );
-      await pumpPhoneWidget(tester, _screen(state), height: 3000);
-      expect(find.text(RentalsCopy.cancelAction), findsOneWidget);
-      await pumpPhoneWidget(
-        tester,
-        _screen(state, cancelConfirmedEnabled: false),
-        height: 3000,
-      );
-      expect(find.text(RentalsCopy.cancelAction), findsNothing);
-    });
+    testWidgets(
+      'Cancel is offered on Confirmed only when payments are enabled',
+      (tester) async {
+        final state = RentalDetailViewState(
+          today: rentalFixtureToday,
+          rental: rentalPayAuthorized,
+          payment: paymentInfo(summaryAuthorized),
+        );
+        await pumpPhoneWidget(tester, _screen(state), height: 3000);
+        expect(find.text(RentalsCopy.cancelAction), findsOneWidget);
+        await pumpPhoneWidget(
+          tester,
+          _screen(state, cancelConfirmedEnabled: false),
+          height: 3000,
+        );
+        expect(find.text(RentalsCopy.cancelAction), findsNothing);
+      },
+    );
 
-    testWidgets('the approved detail without payment data is unchanged', (
-      tester,
-    ) async {
+    testWidgets('the detail without payment data is unchanged', (tester) async {
       await pumpPhoneWidget(
         tester,
         _screen(

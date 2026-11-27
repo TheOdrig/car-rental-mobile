@@ -58,19 +58,7 @@ GalleryState _state(
 final payRentalScreen = GalleryScreen(
   id: 'pay-rental',
   title: 'Pay rental',
-  slice: 'S5',
-  decisionRefs: const [
-    'F-07',
-    'PAY-01',
-    'PAY-02',
-    'PAY-03',
-    'PAY-04',
-    'PAY-05',
-    'PAY-06',
-    'D-04',
-    'D-11',
-    'D-20',
-  ],
+  area: 'Payments',
   states: [
     _state(
       'default',
@@ -78,8 +66,8 @@ final payRentalScreen = GalleryScreen(
       'POST /api/v1/rentals/1041/payment-intent returned PaymentIntentResult '
           '(status PENDING, amount 356, currency USD, clientSecret, '
           'publishableKey pk_test_...); RentalResponse.paymentDueBy gives '
-          '"Pay by". The primary action opens the native Stripe PaymentSheet '
-          '(PAY-02); the sheet itself is not rendered here',
+          '"Pay by". The primary action opens the native Stripe PaymentSheet; '
+          'the sheet itself is not rendered here',
       payReady(),
     ),
     _state(
@@ -94,14 +82,14 @@ final payRentalScreen = GalleryScreen(
       'Authorizing',
       'The sheet completed; GET /api/v1/rentals/1041/payment is polled '
           '(1 s, 2 s, then every 4 s, for at most 30 s) until the status is '
-          'AUTHORIZED, CAPTURED or FAILED (PAY-03)',
+          'AUTHORIZED, CAPTURED or FAILED',
       _phase(PayRentalPhase.processing),
     ),
     _state(
       'authorized',
       'Authorized',
       'PaymentSummary.status AUTHORIZED (or CAPTURED): the card is held and '
-          'charged at pickup (PAY-04, ADR-011), so the screen never says '
+          'charged at pickup, so the screen never says '
           '"charged"',
       _phase(PayRentalPhase.authorized),
     ),
@@ -111,7 +99,7 @@ final payRentalScreen = GalleryScreen(
       'Dev and test profiles use StubPaymentGateway: the intent comes back '
           'already AUTHORIZED, with a fake clientSecret (stub_secret_...) '
           'and no publishableKey, so the screen shows Authorized without '
-          'opening a sheet. Same screen as Authorized (PAY-05, O-11)',
+          'opening a sheet. Same screen as Authorized',
       _phase(PayRentalPhase.authorized),
     ),
     _state(
@@ -175,7 +163,7 @@ final payRentalScreen = GalleryScreen(
     _state(
       'deadline-passed',
       'Pay window expired',
-      '409 code PAYMENT_DEADLINE_PASSED (ADR-014: later of start of '
+      '409 code PAYMENT_DEADLINE_PASSED (later of start of '
           'startDate UTC and confirmedAt plus 12 h by default); the unpaid '
           'rental is released by the expiry job',
       _blocked(PayRentalBlock.deadlinePassed),
@@ -197,7 +185,7 @@ final payRentalScreen = GalleryScreen(
       'rental-cancelled',
       'Not payable, rental cancelled',
       '409 INVALID_PAYMENT_STATE "Payment is closed because its rental was '
-          'cancelled"; the web shows "Already paid" for every 409, see O-12',
+          'cancelled"; the web shows "Already paid" for every 409',
       _blocked(PayRentalBlock.rentalCancelled),
     ),
     _state(
@@ -223,7 +211,7 @@ final payRentalScreen = GalleryScreen(
       'config-missing',
       'Payments not configured',
       'The intent is not secured and publishableKey is empty or does not '
-          'start with pk_test_ (D-04, test mode only); see O-11',
+          'start with pk_test_ (test mode only)',
       _blocked(PayRentalBlock.configMissing),
     ),
   ],
@@ -242,7 +230,7 @@ final payRentalScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/features/pay-rental/ui/demo-notice.tsx; shown '
-          'on preparing, ready, failed and cancelled as on the web (D-04)',
+          'on preparing, ready, failed and cancelled as on the web',
     ),
     ElementGroup(
       name:
@@ -252,7 +240,7 @@ final payRentalScreen = GalleryScreen(
       source:
           'car-rental-web pay-rental.tsx ReadyView and payment-element-form.'
           'tsx; amount from PaymentIntentResult.amount and currency, no '
-          'conversion (D-11); pay-by from RentalResponse.paymentDueBy',
+          'conversion; pay-by from RentalResponse.paymentDueBy',
     ),
     ElementGroup(
       name:
@@ -270,7 +258,7 @@ final payRentalScreen = GalleryScreen(
           'authorized. The amount is captured when you pick up the car.", '
           'View rental',
       provenance: Provenance.verified,
-      source: 'car-rental-web pay-rental.tsx AuthorizedView (PAY-04)',
+      source: 'car-rental-web pay-rental.tsx AuthorizedView',
     ),
     ElementGroup(
       name:
@@ -307,7 +295,7 @@ final payRentalScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web rental-timeline.tsx (already ported in '
-          'rentals_copy.dart); using it on the pay screen after a 409 is O-12',
+          'rentals_copy.dart); reused on the pay screen after a 409',
     ),
     ElementGroup(
       name:
@@ -332,20 +320,20 @@ final payRentalScreen = GalleryScreen(
           'Layout: one card under the demo notice, stacked full-width '
           'buttons, outcome icon and tone',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
     'The Stripe PaymentSheet itself (native, opened by flutter_stripe; not '
         'in the gallery). While it is open the Ready screen stays behind it '
         'with the button disabled and "Processing..."',
-    'Sign in again (401): the session layer refreshes or returns to login '
-        '(D-03), no payment screen state',
+    'Sign in again (401): the session layer refreshes or returns to login, '
+        'no payment screen state',
     'Not your rental (403): the API answers 404 for rentals of other '
         'accounts, so the Not found state covers it',
     'Return URL and redirect handling: the web needs them for redirect '
         'payment methods; PaymentSheet handles 3-D Secure natively',
     '/booking/success and /booking/failure are the rental request result '
-        'pages (S4), not payment pages',
+        'pages, not payment pages',
   ],
 );

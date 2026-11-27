@@ -101,39 +101,34 @@ FakeHandler _throwing(DioExceptionType type, {Object? error}) {
 
 void main() {
   group('RentalApi.requestRental', () {
-    test(
-      'RNT-01 RNT-06 posts the draft with trimmed notes and parses 201',
-      () async {
-        final adapter = FakeAdapter(
-          (_) async => jsonBody(201, rentalJson(1042)),
-        );
+    test('posts the draft with trimmed notes and parses 201', () async {
+      final adapter = FakeAdapter((_) async => jsonBody(201, rentalJson(1042)));
 
-        final rental = await _api(adapter).requestRental(_draft);
+      final rental = await _api(adapter).requestRental(_draft);
 
-        final request = adapter.requests.single;
-        expect(request.method, 'POST');
-        expect(request.path, '/api/v1/rentals/request');
-        expect(request.data, {
-          'carId': 101,
-          'startDate': '2027-03-12',
-          'endDate': '2027-03-15',
-          'notes': 'Noon pickup',
-        });
-        expect(
-          request.headers.keys.map((key) => key.toLowerCase()),
-          isNot(contains('idempotency-key')),
-        );
-        expect(rental.id, 1042);
-        expect(rental.status, RentalStatus.requested);
-        expect(rental.car?.name, 'Toyota Corolla');
-        expect(rental.car?.thumbnailUrl, 'https://img.test/thumb.jpg');
-        expect(rental.dailyPrice, 49.14);
-        expect(rental.priceAdjustments.single.amount, -20.8);
-        expect(rental.createTime, DateTime.utc(2027, 3, 9, 14, 32));
-      },
-    );
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.path, '/api/v1/rentals/request');
+      expect(request.data, {
+        'carId': 101,
+        'startDate': '2027-03-12',
+        'endDate': '2027-03-15',
+        'notes': 'Noon pickup',
+      });
+      expect(
+        request.headers.keys.map((key) => key.toLowerCase()),
+        isNot(contains('idempotency-key')),
+      );
+      expect(rental.id, 1042);
+      expect(rental.status, RentalStatus.requested);
+      expect(rental.car?.name, 'Toyota Corolla');
+      expect(rental.car?.thumbnailUrl, 'https://img.test/thumb.jpg');
+      expect(rental.dailyPrice, 49.14);
+      expect(rental.priceAdjustments.single.amount, -20.8);
+      expect(rental.createTime, DateTime.utc(2027, 3, 9, 14, 32));
+    });
 
-    test('RNT-06 omits blank notes', () async {
+    test('omits blank notes', () async {
       final adapter = FakeAdapter((_) async => jsonBody(201, rentalJson(1042)));
 
       await _api(adapter).requestRental(
@@ -263,7 +258,7 @@ void main() {
       });
     });
 
-    test('RNT-01 a gateway timeout is uncertain and never retried', () async {
+    test('a gateway timeout is uncertain and never retried', () async {
       final adapter = FakeAdapter(_problem(504, 'GATEWAY_TIMEOUT'));
 
       final failure = await _failureOf(_api(adapter).requestRental(_draft));
@@ -273,7 +268,7 @@ void main() {
     });
 
     for (final status in [408, 502, 520, 521, 522, 523, 524]) {
-      test('RNT-01 a $status answer after sending is uncertain', () async {
+      test('a $status answer after sending is uncertain', () async {
         final adapter = FakeAdapter(_problem(status, 'PROXY'));
 
         final failure = await _failureOf(_api(adapter).requestRental(_draft));
@@ -282,7 +277,7 @@ void main() {
       });
     }
 
-    test('RNT-01 other 5xx answers stay certain', () async {
+    test('other 5xx answers stay certain', () async {
       for (final status in [500, 501, 503]) {
         final adapter = FakeAdapter(_problem(status, 'X'));
 
@@ -292,7 +287,7 @@ void main() {
       }
     });
 
-    test('RNT-01 a 2xx that cannot be parsed is uncertain', () async {
+    test('a 2xx that cannot be parsed is uncertain', () async {
       final adapter = FakeAdapter((_) async => jsonBody(201, {'id': 'x'}));
 
       final failure = await _failureOf(_api(adapter).requestRental(_draft));
@@ -305,7 +300,7 @@ void main() {
       DioExceptionType.sendTimeout,
       DioExceptionType.connectionError,
     ]) {
-      test('RNT-01 ${type.name} after sending is uncertain', () async {
+      test('${type.name} after sending is uncertain', () async {
         final adapter = FakeAdapter(
           _throwing(type, error: const SocketException('reset')),
         );
@@ -317,7 +312,7 @@ void main() {
       });
     }
 
-    test('RNT-01 a connect timeout never reached the server', () async {
+    test('a connect timeout never reached the server', () async {
       final adapter = FakeAdapter(
         _throwing(DioExceptionType.connectionTimeout),
       );
@@ -339,36 +334,33 @@ void main() {
   });
 
   group('RentalApi.myRentals', () {
-    test(
-      'RNT-08 loads every page at size 100 sorted by createTime desc',
-      () async {
-        final adapter = FakeAdapter((options) async {
-          final page = options.queryParameters['page'] as int;
-          return jsonBody(
-            200,
-            pageJson(
-              [rentalJson(3 - page), if (page == 1) rentalJson(3 - page)],
-              page: page,
-              totalPages: 3,
-            ),
-          );
+    test('loads every page at size 100 sorted by createTime desc', () async {
+      final adapter = FakeAdapter((options) async {
+        final page = options.queryParameters['page'] as int;
+        return jsonBody(
+          200,
+          pageJson(
+            [rentalJson(3 - page), if (page == 1) rentalJson(3 - page)],
+            page: page,
+            totalPages: 3,
+          ),
+        );
+      });
+
+      final rentals = await _api(adapter).myRentals();
+
+      expect(rentals.map((r) => r.id), [3, 2, 1]);
+      expect(adapter.requests, hasLength(3));
+      for (var i = 0; i < 3; i++) {
+        final request = adapter.requests[i];
+        expect(request.path, '/api/v1/rentals/me');
+        expect(request.queryParameters, {
+          'page': i,
+          'size': 100,
+          'sort': 'createTime,desc',
         });
-
-        final rentals = await _api(adapter).myRentals();
-
-        expect(rentals.map((r) => r.id), [3, 2, 1]);
-        expect(adapter.requests, hasLength(3));
-        for (var i = 0; i < 3; i++) {
-          final request = adapter.requests[i];
-          expect(request.path, '/api/v1/rentals/me');
-          expect(request.queryParameters, {
-            'page': i,
-            'size': 100,
-            'sort': 'createTime,desc',
-          });
-        }
-      },
-    );
+      }
+    });
 
     test('a single page makes a single request', () async {
       final adapter = FakeAdapter(
@@ -420,7 +412,7 @@ void main() {
   });
 
   group('RentalApi.rental and cancelRental', () {
-    test('RNT-03 reads one rental with payment fields', () async {
+    test('reads one rental with payment fields', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(
           200,
@@ -446,7 +438,7 @@ void main() {
       expect(rental.cancelledBy, CancelledBy.admin);
     });
 
-    test('RNT-03 a missing rental is not found', () async {
+    test('a missing rental is not found', () async {
       final adapter = FakeAdapter(_problem(404, 'RENTAL_NOT_FOUND'));
 
       final failure = await _failureOf(_api(adapter).rental(9));
@@ -454,7 +446,7 @@ void main() {
       expect(failure, isA<RentalNotFoundFailure>());
     });
 
-    test('RNT-04 cancel posts to the cancel endpoint', () async {
+    test('cancel posts to the cancel endpoint', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(
           200,
@@ -475,7 +467,7 @@ void main() {
       expect(rental.cancelledBy, CancelledBy.customer);
     });
 
-    test('RNT-04 RNT-07 cancel not allowed is mapped', () async {
+    test('cancel not allowed is mapped', () async {
       final adapter = FakeAdapter(_problem(400, 'RENTAL_CANCEL_NOT_ALLOWED'));
 
       final failure = await _failureOf(_api(adapter).cancelRental(7));

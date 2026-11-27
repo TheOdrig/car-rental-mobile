@@ -33,7 +33,7 @@ void main() {
   });
 
   group('DefaultAuthRepository', () {
-    test('AUT-04 logout calls the API and clears local tokens', () async {
+    test('logout calls the API and clears local tokens', () async {
       store.tokens = tokensOf('a1', 'r1');
       when(() => authApi.logout('r1')).thenAnswer((_) async {});
 
@@ -43,25 +43,22 @@ void main() {
       expect(store.tokens, isNull);
     });
 
-    test(
-      'AUT-04 logout clears local tokens even when the call fails',
-      () async {
-        store.tokens = tokensOf('a1', 'r1');
-        when(() => authApi.logout(any())).thenThrow(const NetworkFailure());
+    test('logout clears local tokens even when the call fails', () async {
+      store.tokens = tokensOf('a1', 'r1');
+      when(() => authApi.logout(any())).thenThrow(const NetworkFailure());
 
-        await repository.logout();
+      await repository.logout();
 
-        expect(store.tokens, isNull);
-      },
-    );
+      expect(store.tokens, isNull);
+    });
 
-    test('AUT-04 logout without tokens skips the API call', () async {
+    test('logout without tokens skips the API call', () async {
       await repository.logout();
 
       verifyNever(() => authApi.logout(any()));
     });
 
-    test('AUT-01 login persists the tokens and returns the profile', () async {
+    test('login persists the tokens and returns the profile', () async {
       when(() => authApi.login(username: 'jane', password: 'secret-pass'))
           .thenAnswer(
             (_) async =>
@@ -79,36 +76,32 @@ void main() {
       expect(store.tokens?.refreshToken, 'r1');
     });
 
-    test(
-      'AUT-06 login falls back to the username when the profile fails',
-      () async {
-        when(
-          () => authApi.login(
-            username: any(named: 'username'),
-            password: any(named: 'password'),
-          ),
-        ).thenAnswer(
-          (_) async =>
-              AuthGrant(tokens: tokensOf('a1', 'r1'), username: 'jane'),
-        );
-        when(() => profileApi.fetch()).thenThrow(const NetworkFailure());
+    test('login falls back to the username when the profile fails', () async {
+      when(
+        () => authApi.login(
+          username: any(named: 'username'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer(
+        (_) async => AuthGrant(tokens: tokensOf('a1', 'r1'), username: 'jane'),
+      );
+      when(() => profileApi.fetch()).thenThrow(const NetworkFailure());
 
-        final profile = await repository.login(
-          username: 'jane',
-          password: 'secret-pass',
-        );
+      final profile = await repository.login(
+        username: 'jane',
+        password: 'secret-pass',
+      );
 
-        expect(profile.username, 'jane');
-        expect(store.tokens, isNotNull);
-      },
-    );
+      expect(profile.username, 'jane');
+      expect(store.tokens, isNotNull);
+    });
 
-    test('AUT-06 restore returns null without stored tokens', () async {
+    test('restore returns null without stored tokens', () async {
       expect(await repository.restore(), isNull);
       verifyNever(() => profileApi.fetch());
     });
 
-    test('AUT-06 restore reads the profile with stored tokens', () async {
+    test('restore reads the profile with stored tokens', () async {
       store.tokens = tokensOf('a1', 'r1');
       when(() => profileApi.fetch())
           .thenAnswer((_) async => const UserProfile(username: 'jane'));
@@ -116,14 +109,17 @@ void main() {
       expect((await repository.restore())?.username, 'jane');
     });
 
-    test('AUT-06 restore returns null on a 401 and leaves clearing to the transport', () async {
-      store.tokens = tokensOf('a1', 'r1');
-      when(() => profileApi.fetch())
-          .thenThrow(const InvalidCredentialsFailure());
+    test(
+      'restore returns null on a 401 and leaves clearing to the transport',
+      () async {
+        store.tokens = tokensOf('a1', 'r1');
+        when(() => profileApi.fetch())
+            .thenThrow(const InvalidCredentialsFailure());
 
-      expect(await repository.restore(), isNull);
-      expect(store.log, isNot(contains('clear')));
-    });
+        expect(await repository.restore(), isNull);
+        expect(store.log, isNot(contains('clear')));
+      },
+    );
 
     test('m3 logout clears locally before the API call resolves', () async {
       store.tokens = tokensOf('a1', 'r1');
@@ -158,7 +154,7 @@ void main() {
       expect(store.tokens?.refreshToken, 'r1');
     });
 
-    test('AUT-06 restore keeps tokens on a network failure', () async {
+    test('restore keeps tokens on a network failure', () async {
       store.tokens = tokensOf('a1', 'r1');
       when(() => profileApi.fetch()).thenThrow(const NetworkFailure());
 

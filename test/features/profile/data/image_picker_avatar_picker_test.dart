@@ -2,7 +2,7 @@ import 'package:car_rental_mobile/src/features/profile/data/image_picker_avatar_
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('D-27 sniffImageMimeType', () {
+  group('sniffImageMimeType', () {
     test('recognises the four allowed types by their first bytes', () {
       expect(sniffImageMimeType([0xff, 0xd8, 0xff, 0xe0, 0, 0]), 'image/jpeg');
       expect(

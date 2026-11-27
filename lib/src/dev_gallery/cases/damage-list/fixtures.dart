@@ -37,8 +37,7 @@ GalleryState _state(
 final damageListScreen = GalleryScreen(
   id: 'damage-list',
   title: 'My damages',
-  slice: 'S6',
-  decisionRefs: const ['F-09', 'DMG-01', 'DMG-02', 'D-10'],
+  area: 'Damages',
   states: [
     _state(
       'default',
@@ -46,7 +45,7 @@ final damageListScreen = GalleryScreen(
       'GET /api/v1/damages/me returned PageResponseDamageReportDto; one '
           'fixture per status (Charged, Reported, Under Assessment, Assessed, '
           'Disputed, Resolved). Only Charged cards offer Dispute Charge '
-          '(DamageStatus.canBeDisputed). Paging is open decision O-19',
+          '(DamageStatus.canBeDisputed). Every page is loaded',
       DamageListViewState(damages: damageListFixture),
     ),
     _state(
@@ -108,11 +107,11 @@ final damageListScreen = GalleryScreen(
     ElementGroup(
       name: 'Layout: stacked cards, whole card opens the report',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
-    'Numbered pagination: the web pages by 10; how mobile loads more is '
-        'open decision O-19, so the preview shows one list without a footer',
+    'Numbered pagination: the web pages by 10; mobile loads '
+        'every page and shows one list without a footer',
   ],
 );

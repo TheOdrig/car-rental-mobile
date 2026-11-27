@@ -12,7 +12,7 @@ void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   group('TokenVault', () {
-    test('AUT-02 round-trips access, refresh and expiry', () async {
+    test('round-trips access, refresh and expiry', () async {
       final vault = TokenVault();
 
       await vault.write(tokensOf('a1', 'r1'));
@@ -23,7 +23,7 @@ void main() {
       expect(tokens?.expiresAt, testNow.add(const Duration(minutes: 15)));
     });
 
-    test('AUT-02 keeps tokens only in secure storage', () async {
+    test('keeps tokens only in secure storage', () async {
       final vault = TokenVault();
       await vault.write(tokensOf('a1', 'r1'));
 
@@ -76,7 +76,7 @@ void main() {
       },
     );
 
-    test('M1 write and clear bump the epoch', () async {
+    test('write and clear bump the epoch', () async {
       final vault = TokenVault();
       final start = vault.epoch;
 
@@ -86,7 +86,7 @@ void main() {
       expect(vault.epoch, start + 2);
     });
 
-    test('M1 rotate writes only while the epoch is unchanged', () async {
+    test('rotate writes only while the epoch is unchanged', () async {
       final vault = TokenVault();
       await vault.write(tokensOf('a1', 'r1'));
       final epoch = vault.epoch;
@@ -105,7 +105,7 @@ void main() {
       expect(await vault.read(), isNull);
     });
 
-    test('M1 a clear started during a rotate wins', () async {
+    test('a clear started during a rotate wins', () async {
       final vault = TokenVault();
       await vault.write(tokensOf('a1', 'r1'));
       final epoch = vault.epoch;

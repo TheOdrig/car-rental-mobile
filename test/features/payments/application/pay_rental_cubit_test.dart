@@ -78,7 +78,7 @@ void main() {
   PaymentSummary authorized() => summaryOf(RentalPaymentStatus.authorized);
 
   group('prepare', () {
-    test('PAY-01 a pending intent with a test key is ready to pay', () async {
+    test('a pending intent with a test key is ready to pay', () async {
       intentIs(intentOf());
       final cubit = build();
 
@@ -92,7 +92,7 @@ void main() {
     });
 
     test(
-      'D-23 an AUTHORIZED intent skips the sheet and never simulates success',
+      'an AUTHORIZED intent skips the sheet and never simulates success',
       () async {
         intentIs(intentOf(status: RentalPaymentStatus.authorized, key: null));
         final cubit = build();
@@ -108,7 +108,7 @@ void main() {
       },
     );
 
-    test('D-23 a CAPTURED intent skips the sheet too', () async {
+    test('a CAPTURED intent skips the sheet too', () async {
       intentIs(intentOf(status: RentalPaymentStatus.captured, key: ''));
       final cubit = build();
 
@@ -132,7 +132,7 @@ void main() {
     );
 
     test(
-      'D-04 D-23 an unsecured intent without a pk_test_ key is config-missing',
+      'an unsecured intent without a pk_test_ key is config-missing',
       () async {
         for (final key in [
           null,
@@ -162,7 +162,7 @@ void main() {
       expect(cubit.state.step, PayStep.attemptCancelled);
     });
 
-    test('PAY-06 the window and deadline codes get their own blocks', () async {
+    test('the window and deadline codes get their own blocks', () async {
       final cubit = build();
       payments.onIntent = (_) => paymentFailure(
         PaymentWindowNotOpenFailure(opensOn: DateTime(2027, 3, 15)),
@@ -199,7 +199,7 @@ void main() {
     });
 
     test(
-      'D-24 a 409 re-reads the rental: cancelled shows Rental Cancelled',
+      'a 409 re-reads the rental: cancelled shows Rental Cancelled',
       () async {
         payments.onIntent = (_) =>
             paymentFailure(const PaymentConflictFailure());
@@ -216,7 +216,7 @@ void main() {
       },
     );
 
-    test('D-26 a 409 with a secured rental shows Already paid', () async {
+    test('a 409 with a secured rental shows Already paid', () async {
       payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
       var reads = 0;
       rentals.onRental = (_) async =>
@@ -228,7 +228,7 @@ void main() {
       expect(cubit.state.block, PayBlockReason.alreadyPaid);
     });
 
-    test('D-26 a 409 whose payment reads secured shows Already paid', () async {
+    test('a 409 whose payment reads secured shows Already paid', () async {
       payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
       statuses([summaryOf(RentalPaymentStatus.captured)]);
       final cubit = build();
@@ -238,7 +238,7 @@ void main() {
       expect(cubit.state.block, PayBlockReason.alreadyPaid);
     });
 
-    test('D-26 any other 409 shows the unavailable try-again block', () async {
+    test('any other 409 shows the unavailable try-again block', () async {
       payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
       for (final result in <Object>[
         summaryOf(RentalPaymentStatus.refunded),
@@ -259,24 +259,20 @@ void main() {
       }
     });
 
-    test(
-      'D-26 a failing rental re-read falls back to the payment read',
-      () async {
-        payments.onIntent = (_) =>
-            paymentFailure(const PaymentConflictFailure());
-        var reads = 0;
-        rentals.onRental = (_) {
-          if (++reads == 1) return Future.value(rentalPayUnpaid);
-          return rentalFailure(const RentalNetworkFailure());
-        };
-        statuses([summaryOf(RentalPaymentStatus.authorized)]);
-        final cubit = build();
+    test('a failing rental re-read falls back to the payment read', () async {
+      payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());
+      var reads = 0;
+      rentals.onRental = (_) {
+        if (++reads == 1) return Future.value(rentalPayUnpaid);
+        return rentalFailure(const RentalNetworkFailure());
+      };
+      statuses([summaryOf(RentalPaymentStatus.authorized)]);
+      final cubit = build();
 
-        await cubit.prepare();
+      await cubit.prepare();
 
-        expect(cubit.state.block, PayBlockReason.alreadyPaid);
-      },
-    );
+      expect(cubit.state.block, PayBlockReason.alreadyPaid);
+    });
 
     test(
       'a not-confirmed answer on a cancelled rental shows Rental Cancelled',
@@ -304,7 +300,7 @@ void main() {
       expect(cubit.state.block, PayBlockReason.notConfirmed);
     });
 
-    test('D-16 the window preflight uses the UTC day', () async {
+    test('the window preflight uses the UTC day', () async {
       rentals.onRental = (_) async => rentalPayLater;
       now = DateTime.utc(2027, 3, 14, 23, 30);
       final cubit = build();
@@ -318,18 +314,15 @@ void main() {
       expect(cubit.state.step, PayStep.ready);
     });
 
-    test(
-      'RNT-02 a Requested rental is not confirmed and makes no intent',
-      () async {
-        rentals.onRental = (_) async => rentalRequested;
-        final cubit = build();
+    test('a Requested rental is not confirmed and makes no intent', () async {
+      rentals.onRental = (_) async => rentalRequested;
+      final cubit = build();
 
-        await cubit.prepare();
+      await cubit.prepare();
 
-        expect(cubit.state.block, PayBlockReason.notConfirmed);
-        expect(payments.intentCalls, 0);
-      },
-    );
+      expect(cubit.state.block, PayBlockReason.notConfirmed);
+      expect(payments.intentCalls, 0);
+    });
 
     test('a closed window is read from the rental before any intent', () async {
       rentals.onRental = (_) async => rentalPayLater;
@@ -392,22 +385,28 @@ void main() {
       return cubit;
     }
 
-    test('PAY-02 PAY-04 the sheet gets the key and secret, then polling reaches authorized', () async {
-      final cubit = await ready();
-      statuses([pending(), pending(), authorized()]);
+    test(
+      'the sheet gets the key and secret, then polling reaches authorized',
+      () async {
+        final cubit = await ready();
+        statuses([pending(), pending(), authorized()]);
 
-      await cubit.pay();
+        await cubit.pay();
 
-      expect(gateway.requests.single.publishableKey, 'pk_test_fixture');
-      expect(gateway.requests.single.clientSecret, 'pi_secret_fixture');
-      expect(cubit.state.step, PayStep.authorized);
-      expect(payments.paymentCalls, 3);
-      expect(delays, [const Duration(seconds: 1), const Duration(seconds: 2)]);
-      await pumpEventQueue();
-      expect(changeEvents, 1);
-    });
+        expect(gateway.requests.single.publishableKey, 'pk_test_fixture');
+        expect(gateway.requests.single.clientSecret, 'pi_secret_fixture');
+        expect(cubit.state.step, PayStep.authorized);
+        expect(payments.paymentCalls, 3);
+        expect(delays, [
+          const Duration(seconds: 1),
+          const Duration(seconds: 2),
+        ]);
+        await pumpEventQueue();
+        expect(changeEvents, 1);
+      },
+    );
 
-    test('PAY-03 the poll schedule is 1 s, 2 s, then every 4 s', () {
+    test('the poll schedule is 1 s, 2 s, then every 4 s', () {
       expect(
         [for (var i = 0; i < 6; i++) paymentPollDelay(i).inSeconds],
         [1, 2, 4, 4, 4, 4],
@@ -604,7 +603,7 @@ void main() {
       },
     );
 
-    test('PAY-02 no second sheet opens while one is in progress', () async {
+    test('no second sheet opens while one is in progress', () async {
       final cubit = await ready();
       gateway.gate = Completer<PaymentSheetOutcome>();
       statuses([authorized()]);

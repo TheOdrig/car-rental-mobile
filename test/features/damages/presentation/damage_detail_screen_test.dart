@@ -119,7 +119,7 @@ DamageDetailScreen _screen(
 void main() {
   defineStateRenderTests(damageDetailScreen, _expected);
 
-  group('DMG-01 detail at full height', () {
+  group('detail at full height', () {
     for (final id in _tall.keys) {
       testWidgets(id, (tester) async {
         await pumpPhoneWidget(
@@ -138,7 +138,7 @@ void main() {
     }
   });
 
-  group('DMG-02 dispute entry', () {
+  group('dispute entry', () {
     testWidgets('only a Charged report offers Dispute Charge', (tester) async {
       for (final status in DamageStatus.values) {
         final damage = DamageReport(
@@ -184,7 +184,7 @@ void main() {
     });
   });
 
-  group('DMG-03 photos', () {
+  group('photos', () {
     testWidgets('a loading photo shows a progress tile', (tester) async {
       await pumpPhoneWidget(
         tester,

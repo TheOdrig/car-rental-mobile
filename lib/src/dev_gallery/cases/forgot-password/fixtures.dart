@@ -23,7 +23,7 @@ const _email = 'jane.doe@example.com';
 final forgotPasswordScreen = GalleryScreen(
   id: 'forgot-password',
   title: 'Forgot password',
-  decisionRefs: const ['F-02', 'AUT-05', 'D-02', 'D-07', 'AUT-08'],
+  area: 'Auth',
   states: [
     GalleryState(
       id: 'default',
@@ -133,15 +133,12 @@ final forgotPasswordScreen = GalleryScreen(
       name: 'Note to finish the reset in the browser (default and sent)',
       provenance: Provenance.proposed,
       source:
-          'Decision D-07 and AUT-08 fix the behavior; the sentence is '
-          'proposed microcopy',
+          'The reset finishes on the web; the sentence is proposed microcopy',
     ),
     ElementGroup(
       name: 'Layout, spacing, banner and card placement',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
-  status: 'implemented',
-  slice: 'S2',
 );

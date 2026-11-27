@@ -18,7 +18,7 @@ StripeException _exception(
 }
 
 void main() {
-  group('mapStripeFailure (PAY-02)', () {
+  group('mapStripeFailure', () {
     test('Canceled is a dismissed sheet', () {
       expect(
         mapStripeFailure(_exception(FailureCode.Canceled)),
@@ -57,16 +57,13 @@ void main() {
     });
   });
 
-  test(
-    'PAY-02 D-04 a key that is not pk_test_ never reaches the sheet',
-    () async {
-      for (final key in ['pk_live_abc', '', 'pk_test_']) {
-        final outcome = await const StripePaymentSheetGateway().present(
-          PaymentSheetRequest(publishableKey: key, clientSecret: 'secret'),
-        );
+  test('a key that is not pk_test_ never reaches the sheet', () async {
+    for (final key in ['pk_live_abc', '', 'pk_test_']) {
+      final outcome = await const StripePaymentSheetGateway().present(
+        PaymentSheetRequest(publishableKey: key, clientSecret: 'secret'),
+      );
 
-        expect(outcome, isA<PaymentSheetFailed>(), reason: key);
-      }
-    },
-  );
+      expect(outcome, isA<PaymentSheetFailed>(), reason: key);
+    }
+  });
 }

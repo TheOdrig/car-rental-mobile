@@ -26,32 +26,23 @@ Future<AuthFailure> _failureOf(Future<Object?> call) async {
 
 void main() {
   group('AuthApi', () {
-    test(
-      'AUT-01 login posts username and password and parses tokens',
-      () async {
-        final adapter = FakeAdapter((_) async => jsonBody(200, authResponse()));
-        final api = _api((_) async => jsonBody(200, authResponse()), adapter);
+    test('login posts username and password and parses tokens', () async {
+      final adapter = FakeAdapter((_) async => jsonBody(200, authResponse()));
+      final api = _api((_) async => jsonBody(200, authResponse()), adapter);
 
-        final grant = await api.login(
-          username: 'jane',
-          password: 'secret-pass',
-        );
+      final grant = await api.login(username: 'jane', password: 'secret-pass');
 
-        final request = adapter.requests.single;
-        expect(request.method, 'POST');
-        expect(request.path, '/api/v1/auth/login');
-        expect(request.data, {'username': 'jane', 'password': 'secret-pass'});
-        expect(grant.username, 'jane');
-        expect(grant.tokens.accessToken, 'access-1');
-        expect(grant.tokens.refreshToken, 'refresh-1');
-        expect(
-          grant.tokens.expiresAt,
-          testNow.add(const Duration(seconds: 900)),
-        );
-      },
-    );
+      final request = adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.path, '/api/v1/auth/login');
+      expect(request.data, {'username': 'jane', 'password': 'secret-pass'});
+      expect(grant.username, 'jane');
+      expect(grant.tokens.accessToken, 'access-1');
+      expect(grant.tokens.refreshToken, 'refresh-1');
+      expect(grant.tokens.expiresAt, testNow.add(const Duration(seconds: 900)));
+    });
 
-    test('AUT-05 register sends only the API fields', () async {
+    test('register sends only the API fields', () async {
       final adapter = FakeAdapter((_) async => jsonBody(201, authResponse()));
       final api = _api((_) async => jsonBody(201, authResponse()), adapter);
 
@@ -73,7 +64,7 @@ void main() {
       });
     });
 
-    test('AUT-05 forgot-password posts the email', () async {
+    test('forgot-password posts the email', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {'message': 'sent'}),
       );
@@ -85,7 +76,7 @@ void main() {
       expect(adapter.requests.single.data, {'email': 'jane@example.com'});
     });
 
-    test('AUT-04 logout posts the refresh token', () async {
+    test('logout posts the refresh token', () async {
       final adapter = FakeAdapter((_) async => jsonBody(204, null));
       final api = _api((_) async => jsonBody(204, null), adapter);
 
@@ -96,7 +87,7 @@ void main() {
       expect(adapter.requests.single.headers['Authorization'], isNull);
     });
 
-    test('AUT-03 refresh returns the rotated tokens', () async {
+    test('refresh returns the rotated tokens', () async {
       final api = _api(
         (_) async => jsonBody(200, authResponse(access: 'a2', refresh: 'r2')),
       );
@@ -107,7 +98,7 @@ void main() {
       expect(tokens.refreshToken, 'r2');
     });
 
-    test('AUT-03 refresh maps a 401 to a rejected refresh', () async {
+    test('refresh maps a 401 to a rejected refresh', () async {
       final api = _api((_) async => problemBody(401, 'INVALID_TOKEN'));
 
       await expectLater(
@@ -116,24 +107,21 @@ void main() {
       );
     });
 
-    test(
-      'AUT-03 refresh keeps a 429 as a rate limit, not a rejection',
-      () async {
-        final api = _api(
-          (_) async => problemBody(
-            429,
-            'RATE_LIMIT_EXCEEDED',
-            extra: {
-              'details': {'retryAfterSeconds': 3},
-            },
-          ),
-        );
+    test('refresh keeps a 429 as a rate limit, not a rejection', () async {
+      final api = _api(
+        (_) async => problemBody(
+          429,
+          'RATE_LIMIT_EXCEEDED',
+          extra: {
+            'details': {'retryAfterSeconds': 3},
+          },
+        ),
+      );
 
-        final failure = await _failureOf(api.refresh('r1'));
+      final failure = await _failureOf(api.refresh('r1'));
 
-        expect(failure, isA<RateLimitedFailure>());
-      },
-    );
+      expect(failure, isA<RateLimitedFailure>());
+    });
 
     group('error mapping', () {
       test('401 becomes invalid credentials', () async {
@@ -285,7 +273,7 @@ void main() {
   });
 
   group('ProfileApi', () {
-    test('AUT-06 reads the identity from the profile endpoint', () async {
+    test('reads the identity from the profile endpoint', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
           'id': 7,
@@ -309,7 +297,7 @@ void main() {
       expect(profile.emailVerified, isTrue);
     });
 
-    test('AUT-06 maps a 401 to invalid credentials', () async {
+    test('maps a 401 to invalid credentials', () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
         ..httpClientAdapter = FakeAdapter(
           (_) async => problemBody(401, 'AUTHENTICATION_FAILED'),

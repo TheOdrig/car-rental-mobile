@@ -257,7 +257,7 @@ void main() {
       }
     });
 
-    test('CAT-01 a signed-out session browses without a redirect', () {
+    test('a signed-out session browses without a redirect', () {
       const state = SessionState.signedOut();
 
       for (final location in const [
@@ -330,7 +330,7 @@ void main() {
     });
   });
 
-  group('resolveRedirect rentals (RNT-03)', () {
+  group('resolveRedirect rentals', () {
     test('a signed-out session is sent to login from a rental detail', () {
       expect(
         resolveRedirect(const SessionState.signedOut(), _uri('/rentals/5')),
@@ -342,7 +342,7 @@ void main() {
       );
     });
 
-    test('PAY-01 a signed-out session is sent to login from the pay route', () {
+    test('a signed-out session is sent to login from the pay route', () {
       expect(
         resolveRedirect(const SessionState.signedOut(), _uri('/rentals/5/pay')),
         '/login?from=%2Frentals%2F5%2Fpay',
@@ -372,7 +372,7 @@ void main() {
     });
   });
 
-  group('resolveRedirect profile and damages (S6)', () {
+  group('resolveRedirect profile and damages', () {
     test('a signed-out session is sent to login from the new routes', () {
       for (final location in const [
         '/account/profile',
@@ -468,7 +468,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('AUT-06 shows the splash while the session is restoring', (
+    testWidgets('shows the splash while the session is restoring', (
       tester,
     ) async {
       final gate = Completer<UserProfile?>();
@@ -485,9 +485,7 @@ void main() {
       expect(find.text(AuthCopy.loginTitle), findsNothing);
     });
 
-    testWidgets('CAT-01 D-10 a guest lands on the car list with the tabs', (
-      tester,
-    ) async {
+    testWidgets('a guest lands on the car list with the tabs', (tester) async {
       await pumpApp(tester);
       await tester.pumpAndSettle();
 
@@ -498,9 +496,7 @@ void main() {
       expect(catalog.searches, hasLength(1));
     });
 
-    testWidgets('CAT-03 a guest opens a car detail and goes back', (
-      tester,
-    ) async {
+    testWidgets('a guest opens a car detail and goes back', (tester) async {
       await pumpApp(tester);
       await tester.pumpAndSettle();
 
@@ -530,7 +526,7 @@ void main() {
       expect(topLocation(router), AppRoutes.carDetail(111));
     });
 
-    testWidgets('AUT-06 a restored session opens the car list and Account', (
+    testWidgets('a restored session opens the car list and Account', (
       tester,
     ) async {
       await pumpApp(tester, restored: const UserProfile(username: 'jane'));
@@ -544,7 +540,7 @@ void main() {
       expect(find.text('Log out'), findsOneWidget);
     });
 
-    testWidgets('D-10 guests see the sign-in prompt on Rentals and Account', (
+    testWidgets('guests see the sign-in prompt on Rentals and Account', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -577,9 +573,7 @@ void main() {
       expect(topLocation(router), AppRoutes.rentals);
     });
 
-    testWidgets('D-15 login from a car detail returns to that car', (
-      tester,
-    ) async {
+    testWidgets('login from a car detail returns to that car', (tester) async {
       await pumpApp(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Toyota Corolla'));
@@ -769,7 +763,7 @@ void main() {
       expect(find.text(CatalogCopy.listTitle), findsOneWidget);
     });
 
-    testWidgets('AUT-01 login signs in and AUT-04 logout returns to the cars', (
+    testWidgets('login signs in and logout returns to the cars', (
       tester,
     ) async {
       final repository = await pumpApp(tester);
@@ -815,7 +809,7 @@ void main() {
       expect(find.text(AuthCopy.invalidCredentials), findsOneWidget);
     });
 
-    testWidgets('AUT-03 a refresh failure signal keeps browsing as a guest', (
+    testWidgets('a refresh failure signal keeps browsing as a guest', (
       tester,
     ) async {
       await pumpApp(tester, restored: const UserProfile(username: 'jane'));
@@ -832,20 +826,19 @@ void main() {
       expect(find.text(AuthCopy.loginTitle), findsNothing);
     });
 
-    testWidgets(
-      'AUT-03 a refresh failure on a protected route asks to log in',
-      (tester) async {
-        await pumpApp(tester, restored: const UserProfile(username: 'jane'));
-        await tester.pumpAndSettle();
-        router.go(AppRoutes.rentalRequest(101, start: _start, end: _end));
-        await tester.pumpAndSettle();
+    testWidgets('a refresh failure on a protected route asks to log in', (
+      tester,
+    ) async {
+      await pumpApp(tester, restored: const UserProfile(username: 'jane'));
+      await tester.pumpAndSettle();
+      router.go(AppRoutes.rentalRequest(101, start: _start, end: _end));
+      await tester.pumpAndSettle();
 
-        signedOut.add(null);
-        await tester.pumpAndSettle();
+      signedOut.add(null);
+      await tester.pumpAndSettle();
 
-        expect(find.text(AuthCopy.loginTitle), findsOneWidget);
-      },
-    );
+      expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+    });
 
     testWidgets('signed out users reach register and forgot-password', (
       tester,
@@ -869,7 +862,7 @@ void main() {
       expect(find.text(AuthProposedCopy.resetInBrowserNote), findsNothing);
     });
 
-    group('rentals S4', () {
+    group('rentals', () {
       const jane = UserProfile(username: 'jane');
 
       Rental created() => Rental(
@@ -885,7 +878,7 @@ void main() {
         createTime: DateTime.now(),
       );
 
-      testWidgets('RNT-03 the Rentals tab lists the signed-in rentals', (
+      testWidgets('the Rentals tab lists the signed-in rentals', (
         tester,
       ) async {
         rentals.onMine = () async => [rentalRequested, rentalConfirmedPayable];
@@ -997,7 +990,7 @@ void main() {
         }
       });
 
-      testWidgets('AUT-03 a forced sign-out on the detail redirects to login', (
+      testWidgets('a forced sign-out on the detail redirects to login', (
         tester,
       ) async {
         rentals.onRental = (_) async => rentalRequested;
@@ -1013,44 +1006,43 @@ void main() {
         expect(find.text(AuthCopy.loginTitle), findsOneWidget);
       });
 
-      testWidgets(
-        'RNT-01 back stack: detail, request, success, rental detail',
-        (tester) async {
-          rentals.onRequest = (_) async => created();
-          rentals.onMine = () async => [created()];
-          rentals.onRental = (_) async => created();
-          await pumpApp(tester, restored: jane);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Toyota Corolla'));
-          await tester.pumpAndSettle();
-          unawaited(
-            router.push<void>(
-              AppRoutes.rentalRequest(101, start: _start, end: _end),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(find.text(RentalsCopy.checkoutTitle), findsOneWidget);
+      testWidgets('back stack: detail, request, success, rental detail', (
+        tester,
+      ) async {
+        rentals.onRequest = (_) async => created();
+        rentals.onMine = () async => [created()];
+        rentals.onRental = (_) async => created();
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Toyota Corolla'));
+        await tester.pumpAndSettle();
+        unawaited(
+          router.push<void>(
+            AppRoutes.rentalRequest(101, start: _start, end: _end),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(RentalsCopy.checkoutTitle), findsOneWidget);
 
-          await reveal(tester, find.text(RentalsCopy.requestRental));
-          await tester.tap(find.text(RentalsCopy.requestRental));
-          await tester.pumpAndSettle();
-          expect(find.text(RentalsCopy.successTitle), findsOneWidget);
-          expect(find.byType(BackButton), findsNothing);
-          expect(rentals.requests, hasLength(1));
+        await reveal(tester, find.text(RentalsCopy.requestRental));
+        await tester.tap(find.text(RentalsCopy.requestRental));
+        await tester.pumpAndSettle();
+        expect(find.text(RentalsCopy.successTitle), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+        expect(rentals.requests, hasLength(1));
 
-          await reveal(tester, find.text(RentalsCopy.viewBookingDetails));
-          await tester.tap(find.text(RentalsCopy.viewBookingDetails));
-          await tester.pumpAndSettle();
-          expect(topLocation(router), '/rentals/1042');
-          expect(find.text('Rental CR-001042'), findsOneWidget);
+        await reveal(tester, find.text(RentalsCopy.viewBookingDetails));
+        await tester.tap(find.text(RentalsCopy.viewBookingDetails));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), '/rentals/1042');
+        expect(find.text('Rental CR-001042'), findsOneWidget);
 
-          await tester.tap(find.byType(BackButton));
-          await tester.pumpAndSettle();
-          expect(topLocation(router), AppRoutes.rentals);
-          expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
-          expect(find.text('CR-001042'), findsOneWidget);
-        },
-      );
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.rentals);
+        expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
+        expect(find.text('CR-001042'), findsOneWidget);
+      });
 
       testWidgets('request back returns to the car detail without sending', (
         tester,
@@ -1094,7 +1086,7 @@ void main() {
       });
     });
 
-    group('payments S5', () {
+    group('payments', () {
       const jane = UserProfile(username: 'jane');
 
       Future<void> openRentals(WidgetTester tester) async {
@@ -1110,7 +1102,7 @@ void main() {
       }
 
       testWidgets(
-        'F-07 Pay now on the detail opens the pay route and back returns',
+        'Pay now on the detail opens the pay route and back returns',
         (tester) async {
           await openRentals(tester);
           await tester.tap(find.text('CR-001041'));
@@ -1132,7 +1124,7 @@ void main() {
         },
       );
 
-      testWidgets('RNT-09 the list Pay Now opens the pay route over the list', (
+      testWidgets('the list Pay Now opens the pay route over the list', (
         tester,
       ) async {
         await openRentals(tester);
@@ -1147,14 +1139,14 @@ void main() {
         expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
       });
 
-      testWidgets('D-20 the Pay entry is on by default', (tester) async {
+      testWidgets('the Pay entry is on by default', (tester) async {
         await openRentals(tester);
 
         expect(sl<AppConfig>().payEnabled, isTrue);
         expect(find.text(RentalAction.pay.label), findsOneWidget);
       });
 
-      testWidgets('D-23 a secured intent shows authorized without a sheet', (
+      testWidgets('a secured intent shows authorized without a sheet', (
         tester,
       ) async {
         await openRentals(tester);
@@ -1170,7 +1162,7 @@ void main() {
       });
 
       testWidgets(
-        'PAY-04 a completed sheet polls to authorized and View rental lands on the detail',
+        'a completed sheet polls to authorized and View rental lands on the detail',
         (tester) async {
           await openRentals(tester);
           await tester.tap(find.text(RentalAction.pay.label));
@@ -1259,24 +1251,23 @@ void main() {
         expect(payments.intentCalls, 0);
       });
 
+      testWidgets('a forced sign-out on a pushed pay page goes to login', (
+        tester,
+      ) async {
+        await openRentals(tester);
+        await tester.tap(find.text(RentalAction.pay.label));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), '/rentals/1041/pay');
+
+        signedOut.add(null);
+        await tester.pumpAndSettle();
+
+        expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+        expect(find.text(PaymentsCopy.screenTitle), findsNothing);
+      });
+
       testWidgets(
-        'AUT-03 a forced sign-out on a pushed pay page goes to login',
-        (tester) async {
-          await openRentals(tester);
-          await tester.tap(find.text(RentalAction.pay.label));
-          await tester.pumpAndSettle();
-          expect(topLocation(router), '/rentals/1041/pay');
-
-          signedOut.add(null);
-          await tester.pumpAndSettle();
-
-          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
-          expect(find.text(PaymentsCopy.screenTitle), findsNothing);
-        },
-      );
-
-      testWidgets(
-        'AUT-03 a forced sign-out on a pushed detail goes to login and returns',
+        'a forced sign-out on a pushed detail goes to login and returns',
         (tester) async {
           await openRentals(tester);
           await tester.tap(find.text('CR-001041'));
@@ -1299,7 +1290,7 @@ void main() {
       );
 
       testWidgets(
-        'AUT-03 after a sign-out on a pushed pay page login restores the stack',
+        'after a sign-out on a pushed pay page login restores the stack',
         (tester) async {
           await openRentals(tester);
           await tester.tap(find.text(RentalAction.pay.label));
@@ -1319,28 +1310,27 @@ void main() {
         },
       );
 
-      testWidgets(
-        'AUT-03 a forced sign-out on the pay route redirects to login',
-        (tester) async {
-          rentals.onRental = (_) async => rentalConfirmedPayable;
-          payments.onPayment = (_) async =>
-              summaryOf(RentalPaymentStatus.pending);
-          payments.onIntent = (_) async => intentOf();
-          await pumpApp(tester, restored: jane);
-          await tester.pumpAndSettle();
-          router.go(AppRoutes.rentalPay(1041));
-          await tester.pumpAndSettle();
-          expect(find.text(PaymentsCopy.screenTitle), findsOneWidget);
+      testWidgets('a forced sign-out on the pay route redirects to login', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.pending);
+        payments.onIntent = (_) async => intentOf();
+        await pumpApp(tester, restored: jane);
+        await tester.pumpAndSettle();
+        router.go(AppRoutes.rentalPay(1041));
+        await tester.pumpAndSettle();
+        expect(find.text(PaymentsCopy.screenTitle), findsOneWidget);
 
-          signedOut.add(null);
-          await tester.pumpAndSettle();
+        signedOut.add(null);
+        await tester.pumpAndSettle();
 
-          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
-        },
-      );
+        expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+      });
     });
 
-    group('profile and damages S6', () {
+    group('profile and damages', () {
       const jane = UserProfile(username: 'jane');
 
       FakeDamageRepository damagesRepo() =>
@@ -1364,9 +1354,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      testWidgets('PRF-01 the Account tab shows the approved account screen', (
-        tester,
-      ) async {
+      testWidgets('the Account tab shows the account screen', (tester) async {
         await openAccount(tester);
 
         expect(find.text('Jane Doe'), findsOneWidget);
@@ -1377,7 +1365,7 @@ void main() {
         expect(find.text(ProfileCopy.logOut), findsOneWidget);
       });
 
-      testWidgets('PRF-01 Personal Info opens the profile and goes back', (
+      testWidgets('Personal Info opens the profile and goes back', (
         tester,
       ) async {
         await openAccount(tester);
@@ -1395,7 +1383,7 @@ void main() {
         expect(topLocation(router), AppRoutes.account);
       });
 
-      testWidgets('PRF-02 Security opens change password and goes back', (
+      testWidgets('Security opens change password and goes back', (
         tester,
       ) async {
         await openAccount(tester);
@@ -1412,7 +1400,7 @@ void main() {
       });
 
       testWidgets(
-        'PRF-02 D-29 a changed password shows the message and signs out to login',
+        'a changed password shows the message and signs out to login',
         (tester) async {
           await openAccount(tester);
           await tester.tap(find.text(ProfileCopy.security).first);
@@ -1445,9 +1433,7 @@ void main() {
         },
       );
 
-      testWidgets('DMG-01 My Damages lists the reports from the API', (
-        tester,
-      ) async {
+      testWidgets('My Damages lists the reports from the API', (tester) async {
         await openDamageList(tester);
 
         expect(topLocation(router), AppRoutes.damages);
@@ -1456,7 +1442,7 @@ void main() {
         expect(damagesRepo().mineCalls, 1);
       });
 
-      testWidgets('DMG-02 a list card opens the dispute and the report', (
+      testWidgets('a list card opens the dispute and the report', (
         tester,
       ) async {
         await openDamageList(tester);
@@ -1493,7 +1479,7 @@ void main() {
         expect(topLocation(router), AppRoutes.damages);
       });
 
-      testWidgets('DMG-01 a damage opens, shows its photos and the viewer', (
+      testWidgets('a damage opens, shows its photos and the viewer', (
         tester,
       ) async {
         await openDamageList(tester);
@@ -1514,7 +1500,7 @@ void main() {
         expect(find.byType(InteractiveViewer), findsNothing);
       });
 
-      testWidgets('DMG-02 the dispute opened from a report goes back to it', (
+      testWidgets('the dispute opened from a report goes back to it', (
         tester,
       ) async {
         await openDamageList(tester);
@@ -1530,28 +1516,27 @@ void main() {
         expect(topLocation(router), AppRoutes.damageDetail(2201));
       });
 
-      testWidgets(
-        'AUT-03 a forced sign-out on a damage goes to login and back',
-        (tester) async {
-          await openDamageList(tester);
-          await tester.tap(find.text('Toyota Corolla (34 ABC 101)'));
-          await tester.pumpAndSettle();
+      testWidgets('a forced sign-out on a damage goes to login and back', (
+        tester,
+      ) async {
+        await openDamageList(tester);
+        await tester.tap(find.text('Toyota Corolla (34 ABC 101)'));
+        await tester.pumpAndSettle();
 
-          signedOut.add(null);
-          await tester.pumpAndSettle();
-          expect(find.text(AuthCopy.loginTitle), findsOneWidget);
+        signedOut.add(null);
+        await tester.pumpAndSettle();
+        expect(find.text(AuthCopy.loginTitle), findsOneWidget);
 
-          await logIn(tester);
+        await logIn(tester);
 
-          expect(topLocation(router), AppRoutes.damageDetail(2201));
-          await tester.tap(find.byType(BackButton));
-          await tester.pumpAndSettle();
-          expect(topLocation(router), AppRoutes.damages);
-          await tester.tap(find.byType(BackButton));
-          await tester.pumpAndSettle();
-          expect(topLocation(router), AppRoutes.account);
-        },
-      );
+        expect(topLocation(router), AppRoutes.damageDetail(2201));
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.damages);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(topLocation(router), AppRoutes.account);
+      });
 
       testWidgets('an invalid damage id falls back to the damage list', (
         tester,

@@ -25,7 +25,7 @@ const _problemLogin401 =
 final loginScreen = GalleryScreen(
   id: 'login',
   title: 'Login',
-  decisionRefs: const ['F-02', 'AUT-01', 'D-02', 'D-03'],
+  area: 'Auth',
   states: [
     GalleryState(
       id: 'default',
@@ -119,13 +119,11 @@ final loginScreen = GalleryScreen(
     ElementGroup(
       name: 'Layout, spacing, scrolling, banner placement',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
-  status: 'implemented',
-  slice: 'S2',
   notRendered: const [
-    'Social sign-in buttons and divider (AUT-07 and F-10 are open)',
+    'Social sign-in buttons and divider (not built)',
     'Back to Home link (no mobile home concept decided)',
   ],
 );

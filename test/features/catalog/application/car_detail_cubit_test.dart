@@ -39,42 +39,36 @@ void main() {
   }
 
   group('loading', () {
-    test(
-      'CAT-03 CAT-04 load fetches the car, calendar and similar cars',
-      () async {
-        final phases = <CarDetailPhase>[];
-        final subscription = cubit.stream.listen((s) => phases.add(s.phase));
+    test('load fetches the car, calendar and similar cars', () async {
+      final phases = <CarDetailPhase>[];
+      final subscription = cubit.stream.listen((s) => phases.add(s.phase));
 
-        await loaded();
-        await pumpEventQueue();
-        await subscription.cancel();
+      await loaded();
+      await pumpEventQueue();
+      await subscription.cancel();
 
-        expect(phases.first, CarDetailPhase.loading);
-        expect(phases.skip(1), everyElement(CarDetailPhase.ready));
-        expect(cubit.state.car?.name, 'Toyota Corolla');
-        expect(cubit.state.month, '2027-03');
-        expect(cubit.state.calendar?.days, hasLength(31));
-        expect(cubit.state.similar, isNotEmpty);
-      },
-    );
+      expect(phases.first, CarDetailPhase.loading);
+      expect(phases.skip(1), everyElement(CarDetailPhase.ready));
+      expect(cubit.state.car?.name, 'Toyota Corolla');
+      expect(cubit.state.month, '2027-03');
+      expect(cubit.state.calendar?.days, hasLength(31));
+      expect(cubit.state.similar, isNotEmpty);
+    });
 
-    test(
-      'CAT-04 the booking window is prefetched, three months ahead',
-      () async {
-        await loaded();
+    test('the booking window is prefetched, three months ahead', () async {
+      await loaded();
 
-        expect(repository.calendarMonths.toSet(), {
-          '2027-03',
-          '2027-04',
-          '2027-05',
-          '2027-06',
-        });
-        expect(
-          cubit.state.calendars.keys.toSet(),
-          repository.calendarMonths.toSet(),
-        );
-      },
-    );
+      expect(repository.calendarMonths.toSet(), {
+        '2027-03',
+        '2027-04',
+        '2027-05',
+        '2027-06',
+      });
+      expect(
+        cubit.state.calendars.keys.toSet(),
+        repository.calendarMonths.toSet(),
+      );
+    });
 
     test('a 404 is not found and any other failure is a failure', () async {
       repository.onCar = (_) => notFound();
@@ -135,7 +129,7 @@ void main() {
   });
 
   group('range and price', () {
-    test('CAT-05 a valid range requests the preview and shows it', () async {
+    test('a valid range requests the preview and shows it', () async {
       await loaded();
       final phases = <PriceLoadPhase>[];
       final subscription = cubit.stream.listen((s) => phases.add(s.pricePhase));
@@ -155,20 +149,17 @@ void main() {
       ));
     });
 
-    test(
-      'CAT-04 a range over booked days is flagged and never priced',
-      () async {
-        await loaded();
+    test('a range over booked days is flagged and never priced', () async {
+      await loaded();
 
-        await cubit.selectRange(DateTime(2027, 3, 14), DateTime(2027, 3, 18));
+      await cubit.selectRange(DateTime(2027, 3, 14), DateTime(2027, 3, 18));
 
-        expect(cubit.state.rangeUnavailable, isTrue);
-        expect(cubit.state.pricePhase, PriceLoadPhase.none);
-        expect(cubit.state.price, isNull);
-        expect(repository.priceRequests, isEmpty);
-        expect(await cubit.requestRental(), isFalse);
-      },
-    );
+      expect(cubit.state.rangeUnavailable, isTrue);
+      expect(cubit.state.pricePhase, PriceLoadPhase.none);
+      expect(cubit.state.price, isNull);
+      expect(repository.priceRequests, isEmpty);
+      expect(await cubit.requestRental(), isFalse);
+    });
 
     test(
       'a range across months checks the booked days of the next month',
@@ -183,14 +174,17 @@ void main() {
       },
     );
 
-    test('D-16 a same-day range is ignored because the end must be after the start', () async {
-      await loaded();
+    test(
+      'a same-day range is ignored because the end must be after the start',
+      () async {
+        await loaded();
 
-      await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 12));
+        await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 12));
 
-      expect(cubit.state.startDate, isNull);
-      expect(repository.priceRequests, isEmpty);
-    });
+        expect(cubit.state.startDate, isNull);
+        expect(repository.priceRequests, isEmpty);
+      },
+    );
 
     test('a past start or a reversed range is ignored', () async {
       await loaded();
@@ -254,20 +248,17 @@ void main() {
       expect(cubit.state.price?.finalPrice, 300);
     });
 
-    test(
-      'CAT-05 a failed preview falls back to the daily rate times days',
-      () async {
-        await loaded();
-        repository.onPrice = (_, _, _) => networkDown();
+    test('a failed preview falls back to the daily rate times days', () async {
+      await loaded();
+      repository.onPrice = (_, _, _) => networkDown();
 
-        await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 15));
+      await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 15));
 
-        expect(cubit.state.pricePhase, PriceLoadPhase.failed);
-        expect(cubit.state.price?.rentalDays, 4);
-        expect(cubit.state.price?.finalPrice, 208);
-        expect(cubit.state.price?.totalSavings, 0);
-      },
-    );
+      expect(cubit.state.pricePhase, PriceLoadPhase.failed);
+      expect(cubit.state.price?.rentalDays, 4);
+      expect(cubit.state.price?.finalPrice, 208);
+      expect(cubit.state.price?.totalSavings, 0);
+    });
 
     test('a car that is not bookable never requests a price', () async {
       repository.onCar = (_) async => fixtureCarDetailMaintenance;
@@ -302,7 +293,7 @@ void main() {
   });
 
   group('availability that cannot be verified', () {
-    test('CAT-04 a failed month is tracked and retried', () async {
+    test('a failed month is tracked and retried', () async {
       var down = true;
       repository.onCalendar = (_, month) async {
         if (down && month == '2027-04') throw Exception('down');
@@ -318,33 +309,30 @@ void main() {
       expect(cubit.state.calendars.containsKey('2027-04'), isTrue);
     });
 
-    test(
-      'CAT-04 an unloaded range month blocks the price and the request',
-      () async {
-        var down = true;
-        repository.onCalendar = (_, month) async {
-          if (down && month == '2027-04') throw Exception('down');
-          return monthCalendar(month);
-        };
-        await loaded();
+    test('an unloaded range month blocks the price and the request', () async {
+      var down = true;
+      repository.onCalendar = (_, month) async {
+        if (down && month == '2027-04') throw Exception('down');
+        return monthCalendar(month);
+      };
+      await loaded();
 
-        await cubit.selectRange(DateTime(2027, 3, 30), DateTime(2027, 4, 2));
+      await cubit.selectRange(DateTime(2027, 3, 30), DateTime(2027, 4, 2));
 
-        expect(cubit.state.availabilityUnverified, isTrue);
-        expect(repository.priceRequests, isEmpty);
-        expect(await cubit.requestRental(), isFalse);
+      expect(cubit.state.availabilityUnverified, isTrue);
+      expect(repository.priceRequests, isEmpty);
+      expect(await cubit.requestRental(), isFalse);
 
-        down = false;
-        await cubit.retryCalendar();
+      down = false;
+      await cubit.retryCalendar();
 
-        expect(cubit.state.availabilityUnverified, isFalse);
-        expect(cubit.state.pricePhase, PriceLoadPhase.ready);
-        expect(await cubit.requestRental(), isTrue);
-      },
-    );
+      expect(cubit.state.availabilityUnverified, isFalse);
+      expect(cubit.state.pricePhase, PriceLoadPhase.ready);
+      expect(await cubit.requestRental(), isTrue);
+    });
 
     test(
-      'CAT-04 picking dates in a month that failed earlier loads it first',
+      'picking dates in a month that failed earlier loads it first',
       () async {
         var down = true;
         repository.onCalendar = (_, month) async {
@@ -380,7 +368,7 @@ void main() {
   });
 
   group('date rules', () {
-    test('D-16 the first selectable day is today in UTC', () async {
+    test('the first selectable day is today in UTC', () async {
       final late = CarDetailCubit(
         repository: repository,
         carId: 101,
@@ -392,7 +380,7 @@ void main() {
       expect(late.firstSelectable, DateTime(2027, 3, 11));
     });
 
-    test('D-16 a range is at most 30 days inclusive', () async {
+    test('a range is at most 30 days inclusive', () async {
       await loaded();
 
       await cubit.selectRange(DateTime(2027, 4, 1), DateTime(2027, 5, 1));
@@ -403,20 +391,17 @@ void main() {
       expect(cubit.latestEnd(DateTime(2027, 4, 1)), DateTime(2027, 4, 30));
     });
 
-    test(
-      'D-16 a 400 from the preview is not answered with an estimate',
-      () async {
-        await loaded();
-        repository.onPrice = (_, _, _) =>
-            Future.error(const CatalogValidationFailure());
+    test('a 400 from the preview is not answered with an estimate', () async {
+      await loaded();
+      repository.onPrice = (_, _, _) =>
+          Future.error(const CatalogValidationFailure());
 
-        await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 15));
+      await cubit.selectRange(DateTime(2027, 3, 12), DateTime(2027, 3, 15));
 
-        expect(cubit.state.rangeUnavailable, isTrue);
-        expect(cubit.state.price, isNull);
-        expect(cubit.state.pricePhase, PriceLoadPhase.none);
-      },
-    );
+      expect(cubit.state.rangeUnavailable, isTrue);
+      expect(cubit.state.price, isNull);
+      expect(cubit.state.pricePhase, PriceLoadPhase.none);
+    });
   });
 
   group('picker support', () {

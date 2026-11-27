@@ -55,7 +55,7 @@ Future<CatalogFailure> _failureOf(Future<Object?> call) async {
 
 void main() {
   group('CatalogApi.searchCars', () {
-    test('CAT-01 CAT-07 sends public status, sort, page and size 12 with no '
+    test('sends public status, sort, page and size 12 with no '
         'bearer', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
@@ -87,7 +87,7 @@ void main() {
       expect(page.cars.first.currency, 'USD');
     });
 
-    test('CAT-02 sends the search term and every active filter', () async {
+    test('sends the search term and every active filter', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
           'content': <Object?>[],
@@ -190,7 +190,7 @@ void main() {
   });
 
   group('CatalogApi other endpoints', () {
-    test('CAT-02 filter-options maps the four lists', () async {
+    test('filter-options maps the four lists', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
           'brands': ['BMW', 'Honda'],
@@ -209,7 +209,7 @@ void main() {
       expect(options.fuelTypes, isEmpty);
     });
 
-    test('CAT-03 car detail maps the public car', () async {
+    test('car detail maps the public car', () async {
       final adapter = FakeAdapter((_) async => jsonBody(200, _car(7)));
 
       final car = await _api(adapter).car(7);
@@ -222,7 +222,7 @@ void main() {
       expect(car.imageUrl, 'https://img.test/full.jpg');
     });
 
-    test('CAT-03 an unknown status is an unknown failure', () async {
+    test('an unknown status is an unknown failure', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {..._car(7), 'carStatusType': 'RENTED'}),
       );
@@ -233,7 +233,7 @@ void main() {
       );
     });
 
-    test('CAT-03 similar cars map reasons and prices', () async {
+    test('similar cars map reasons and prices', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, [
           {
@@ -259,7 +259,7 @@ void main() {
       expect(cars.single.similarityReasons, ['Same body type']);
     });
 
-    test('CAT-04 calendar sends the month and maps day statuses', () async {
+    test('calendar sends the month and maps day statuses', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
           'carId': 7,
@@ -283,7 +283,7 @@ void main() {
       expect(calendar.days.last.date, DateTime(2027, 3, 2));
     });
 
-    test('CAT-04 a blocked calendar keeps its reason', () async {
+    test('a blocked calendar keeps its reason', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
           'carId': 7,
@@ -300,7 +300,7 @@ void main() {
       expect(calendar.blockReason, 'Car status is: MAINTENANCE');
     });
 
-    test('CAT-05 price preview sends ids and ISO dates and maps it', () async {
+    test('price preview sends ids and ISO dates and maps it', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(200, {
           'basePrice': 52,

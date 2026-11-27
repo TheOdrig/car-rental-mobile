@@ -5,7 +5,7 @@ import 'package:car_rental_mobile/src/features/profile/presentation/profile_vali
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('PRF-01 profile form', () {
+  group('profile form', () {
     test('a valid form has no errors', () {
       const form = ProfileFormData(
         firstName: 'Jordan',
@@ -75,7 +75,7 @@ void main() {
     });
   });
 
-  group('PRF-02 password form', () {
+  group('password form', () {
     test('a valid form has no errors', () {
       const form = PasswordFormData(
         current: 'old-passphrase',
@@ -162,7 +162,7 @@ void main() {
     });
   });
 
-  group('PRF-03 avatar file check', () {
+  group('avatar file check', () {
     test('only JPEG, PNG, GIF and WebP up to 5 MB pass', () {
       expect(
         avatarFileProblem(mimeType: 'image/png', sizeBytes: maxAvatarBytes),

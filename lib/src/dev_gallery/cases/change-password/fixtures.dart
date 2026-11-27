@@ -52,8 +52,7 @@ GalleryState _state(
 final changePasswordScreen = GalleryScreen(
   id: 'change-password',
   title: 'Change password',
-  slice: 'S6',
-  decisionRefs: const ['F-08', 'PRF-02', 'AUT-03', 'D-08', 'D-21'],
+  area: 'Profile',
   states: [
     _state(
       'default',
@@ -138,8 +137,8 @@ final changePasswordScreen = GalleryScreen(
       'success',
       'Success',
       'POST answered 200 {message}; the form is cleared as on the web. The '
-          'API also revokes every refresh token of the account (what the app '
-          'does next is open decision O-16)',
+          'API also revokes every refresh token of the account (the app then '
+          'signs the user out)',
       const ChangePasswordViewState(
         note: ResultNote.success(ProfileCopy.passwordChangeSuccess),
       ),
@@ -182,13 +181,12 @@ final changePasswordScreen = GalleryScreen(
           'Result messages as an inline banner instead of a toast; one '
           'column; the screen title "Security" is the web settings tab label',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
-    'Confirm New Password is the web behaviour; D-08 dropped the confirm '
-        'field only for register. Whether mobile keeps it is open decision '
-        'O-15',
+    'Confirm New Password is the web behaviour; the app dropped the '
+        'confirm field only for register and keeps it here',
     'Two-factor switch: the web removed it because there is no feature '
         '(settings-honesty test); the API has none',
   ],

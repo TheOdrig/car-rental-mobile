@@ -5,7 +5,7 @@ import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('formatMoney keeps the API currency (D-11)', () {
+  group('formatMoney keeps the API currency', () {
     test('symbols, grouping and decimals', () {
       expect(formatMoney(52, 'USD'), r'$52.00');
       expect(formatMoney(48.5, 'EUR'), '€48.50');

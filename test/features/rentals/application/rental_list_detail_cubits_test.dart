@@ -48,7 +48,7 @@ void main() {
     );
 
     blocTest<RentalListCubit, RentalListState>(
-      'RNT-08 load goes loading then ready with every rental',
+      'load goes loading then ready with every rental',
       setUp: () => repository.onMine = () async => fixtureRentals,
       build: build,
       act: (cubit) => cubit.load(),
@@ -99,7 +99,7 @@ void main() {
       ],
     );
 
-    test('RNT-08 tabs and counts are computed on the device', () async {
+    test('tabs and counts are computed on the device', () async {
       repository.onMine = () async => fixtureRentals;
       final cubit = build();
       await cubit.load();
@@ -116,7 +116,7 @@ void main() {
       await cubit.close();
     });
 
-    test('RNT-05 refresh keeps the data on a failed silent reload', () async {
+    test('refresh keeps the data on a failed silent reload', () async {
       repository.onMine = () async => fixtureRentals;
       final cubit = build();
       await cubit.load();
@@ -133,75 +133,66 @@ void main() {
       await cubit.close();
     });
 
-    test(
-      'RNT-05 a change from the request or detail flow reloads the list',
-      () async {
-        repository.onMine = () async => [rentalRequested];
-        final cubit = build();
-        await cubit.load();
-        expect(repository.mineCalls, 1);
+    test('a change from the request or detail flow reloads the list', () async {
+      repository.onMine = () async => [rentalRequested];
+      final cubit = build();
+      await cubit.load();
+      expect(repository.mineCalls, 1);
 
-        repository.onMine = () async => fixtureRentals;
-        changes.notify();
-        await pumpEventQueue();
+      repository.onMine = () async => fixtureRentals;
+      changes.notify();
+      await pumpEventQueue();
 
-        expect(repository.mineCalls, 2);
-        expect(cubit.state.rentals, hasLength(fixtureRentals.length));
-        await cubit.close();
-      },
-    );
+      expect(repository.mineCalls, 2);
+      expect(cubit.state.rentals, hasLength(fixtureRentals.length));
+      await cubit.close();
+    });
 
-    test(
-      'RNT-04 RNT-07 cancel confirms first and only for Requested',
-      () async {
-        repository.onMine = () async => fixtureRentals;
-        final cubit = build();
-        await cubit.load();
+    test('cancel confirms first and only for Requested', () async {
+      repository.onMine = () async => fixtureRentals;
+      final cubit = build();
+      await cubit.load();
 
-        cubit.requestCancel(rentalConfirmedPayable);
-        expect(cubit.state.cancel, isNull);
+      cubit.requestCancel(rentalConfirmedPayable);
+      expect(cubit.state.cancel, isNull);
 
-        cubit.requestCancel(rentalRequested);
-        expect(cubit.state.cancel?.step, RentalCancelStep.confirm);
-        expect(repository.cancels, isEmpty);
+      cubit.requestCancel(rentalRequested);
+      expect(cubit.state.cancel?.step, RentalCancelStep.confirm);
+      expect(repository.cancels, isEmpty);
 
-        cubit.keepRental();
-        expect(cubit.state.cancel, isNull);
-        expect(repository.cancels, isEmpty);
-        await cubit.close();
-      },
-    );
+      cubit.keepRental();
+      expect(cubit.state.cancel, isNull);
+      expect(repository.cancels, isEmpty);
+      await cubit.close();
+    });
 
-    test(
-      'RNT-04 confirming cancels once, closes the dialog and reloads',
-      () async {
-        repository.onMine = () async => fixtureRentals;
-        repository.onRental = (_) async => rentalRequested;
-        repository.onCancel = (id) async => _cancelled(rentalRequested);
-        final cubit = build();
-        await cubit.load();
-        cubit.requestCancel(rentalRequested);
+    test('confirming cancels once, closes the dialog and reloads', () async {
+      repository.onMine = () async => fixtureRentals;
+      repository.onRental = (_) async => rentalRequested;
+      repository.onCancel = (id) async => _cancelled(rentalRequested);
+      final cubit = build();
+      await cubit.load();
+      cubit.requestCancel(rentalRequested);
 
-        final steps = <RentalCancelStep?>[];
-        final subscription = cubit.stream.listen(
-          (s) => steps.add(s.cancel?.step),
-        );
-        final first = cubit.confirmCancel();
-        await cubit.confirmCancel();
-        await first;
-        await pumpEventQueue();
-        await subscription.cancel();
+      final steps = <RentalCancelStep?>[];
+      final subscription = cubit.stream.listen(
+        (s) => steps.add(s.cancel?.step),
+      );
+      final first = cubit.confirmCancel();
+      await cubit.confirmCancel();
+      await first;
+      await pumpEventQueue();
+      await subscription.cancel();
 
-        expect(repository.cancels, [rentalRequested.id]);
-        expect(steps.first, RentalCancelStep.cancelling);
-        expect(cubit.state.cancel, isNull);
-        expect(repository.mineCalls, 2);
-        await cubit.close();
-      },
-    );
+      expect(repository.cancels, [rentalRequested.id]);
+      expect(steps.first, RentalCancelStep.cancelling);
+      expect(cubit.state.cancel, isNull);
+      expect(repository.mineCalls, 2);
+      await cubit.close();
+    });
 
     test(
-      'RNT-04 a failed cancel keeps the dialog with the failure and refreshes',
+      'a failed cancel keeps the dialog with the failure and refreshes',
       () async {
         repository.onMine = () async => fixtureRentals;
         repository.onRental = (_) async => rentalRequested;
@@ -227,29 +218,23 @@ void main() {
       },
     );
 
-    test(
-      'M1 D-18 a stale Requested card is not cancelled once Confirmed',
-      () async {
-        repository.onMine = () async => [rentalRequested];
-        final cubit = build();
-        await cubit.load();
-        cubit.requestCancel(rentalRequested);
+    test('a stale Requested card is not cancelled once Confirmed', () async {
+      repository.onMine = () async => [rentalRequested];
+      final cubit = build();
+      await cubit.load();
+      cubit.requestCancel(rentalRequested);
 
-        repository.onRental = (_) async => rentalConfirmedPayable;
-        repository.onMine = () async => [rentalConfirmedPayable];
-        await cubit.confirmCancel();
-        await pumpEventQueue();
+      repository.onRental = (_) async => rentalConfirmedPayable;
+      repository.onMine = () async => [rentalConfirmedPayable];
+      await cubit.confirmCancel();
+      await pumpEventQueue();
 
-        expect(repository.cancels, isEmpty);
-        expect(cubit.state.cancel?.step, RentalCancelStep.failed);
-        expect(
-          cubit.state.cancel?.failure,
-          isA<RentalCancelNotAllowedFailure>(),
-        );
-        expect(cubit.state.rentals.single.status, RentalStatus.confirmed);
-        await cubit.close();
-      },
-    );
+      expect(repository.cancels, isEmpty);
+      expect(cubit.state.cancel?.step, RentalCancelStep.failed);
+      expect(cubit.state.cancel?.failure, isA<RentalCancelNotAllowedFailure>());
+      expect(cubit.state.rentals.single.status, RentalStatus.confirmed);
+      await cubit.close();
+    });
 
     test('M6 an unexpected cancel error also reloads the list', () async {
       repository.onMine = () async => fixtureRentals;
@@ -278,7 +263,7 @@ void main() {
     );
 
     blocTest<RentalDetailCubit, RentalDetailState>(
-      'RNT-03 load goes loading then ready',
+      'load goes loading then ready',
       setUp: () => repository.onRental = (_) async => rentalRequested,
       build: build,
       act: (cubit) => cubit.load(),
@@ -311,7 +296,7 @@ void main() {
     });
 
     test(
-      'RNT-05 refresh updates the rental and keeps it on a silent failure',
+      'refresh updates the rental and keeps it on a silent failure',
       () async {
         repository.onRental = (_) async => rentalRequested;
         final cubit = build();
@@ -330,7 +315,7 @@ void main() {
       },
     );
 
-    test('RNT-07 D-18 a rental in use or returned offers no cancel', () async {
+    test('a rental in use or returned offers no cancel', () async {
       for (final rental in [rentalInUse, rentalReturned]) {
         repository.onRental = (_) async => rental;
         final cubit = build();
@@ -344,7 +329,7 @@ void main() {
     });
 
     test(
-      'RNT-04 cancel confirms, sends once, shows the result and notifies',
+      'cancel confirms, sends once, shows the result and notifies',
       () async {
         repository.onRental = (_) async => rentalRequested;
         repository.onCancel = (_) async => _cancelled(rentalRequested);
@@ -375,7 +360,7 @@ void main() {
       },
     );
 
-    test('M1 D-18 a rental that moved on to in use is not cancelled', () async {
+    test('a rental that moved on to in use is not cancelled', () async {
       repository.onRental = (_) async => rentalRequested;
       final cubit = build();
       await cubit.load();
@@ -391,7 +376,7 @@ void main() {
       await cubit.close();
     });
 
-    test('M1 a failing status check does not send the cancel', () async {
+    test('a failing status check does not send the cancel', () async {
       repository.onRental = (_) async => rentalRequested;
       final cubit = build();
       await cubit.load();

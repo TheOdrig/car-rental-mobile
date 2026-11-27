@@ -73,25 +73,14 @@ const _postApi = 'POST /api/v1/rentals/request (RentalRequest: carId, ';
 final rentalRequestScreen = GalleryScreen(
   id: 'rental-request',
   title: 'Rental request',
-  slice: 'S4',
-  decisionRefs: const [
-    'F-05',
-    'RNT-01',
-    'RNT-02',
-    'RNT-06',
-    'CAT-05',
-    'D-10',
-    'D-11',
-    'D-15',
-    'D-16',
-  ],
+  area: 'Rentals',
   states: [
     _state(
       'default',
       'Default',
       'Reached from Request Rental on car detail with /cars/101/request?'
           'start=2027-03-12&end=2027-03-15. GET /api/v1/cars/101 and GET '
-          '/api/v1/pricing/preview (estimate, CAT-05). Nothing is sent until '
+          '/api/v1/pricing/preview (estimate). Nothing is sent until '
           'Request Rental is pressed',
       _ready(),
     ),
@@ -105,7 +94,7 @@ final rentalRequestScreen = GalleryScreen(
       'price-failed',
       'Price failed',
       'Pricing preview failed with a network or 5xx error: the estimate '
-          'falls back to the daily rate and says so (D-16)',
+          'falls back to the daily rate and says so',
       _ready(phase: PricePhase.failed),
     ),
     _state(
@@ -130,7 +119,7 @@ final rentalRequestScreen = GalleryScreen(
       'uncertain',
       'Uncertain (timeout)',
       'No response before the timeout, or the connection dropped after '
-          'sending: the write may have been created (RNT-01). The request is '
+          'sending: the write may have been created. The request is '
           'never retried blindly; sending stays paused. Check again reads '
           'GET /api/v1/rentals/me and shows success if the request is there',
       _ready(submit: RentalSubmitPhase.uncertain),
@@ -165,7 +154,7 @@ final rentalRequestScreen = GalleryScreen(
       'Too long',
       '400 code RENTAL_VALIDATION_FAILED, "Rental cannot be longer than 30 '
           'days" (rental.max-rental-days). The picker already limits this '
-          '(D-16); the server rule is the backstop',
+          '; the server rule is the backstop',
       _ready(errorMessage: RentalsCopy.tooLong(maxRentalDays)),
     ),
     _state(
@@ -256,7 +245,7 @@ final rentalRequestScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/features/book-car/ui/checkout/booking-summary.tsx; '
-          'same copy as the approved car-detail price preview (CAT-05, D-11)',
+          'same copy as the car-detail price preview',
     ),
     ElementGroup(
       name:
@@ -265,8 +254,7 @@ final rentalRequestScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web checkout-form.tsx (NOTES_MAX_LENGTH 1000); API '
-          'RentalRequest.notes maxLength 1000. Whether v1 includes the field '
-          'is open question O-06 (RNT-06)',
+          'RentalRequest.notes maxLength 1000. The field is optional',
     ),
     ElementGroup(
       name:
@@ -310,7 +298,7 @@ final rentalRequestScreen = GalleryScreen(
           'Check again button, My Rentals button',
       provenance: Provenance.proposed,
       source:
-          'RNT-01 decides the behaviour (never retry blindly); the web has '
+          'The request is never retried blindly; the web has '
           'no copy for it, so the text is PROPOSED microcopy; "My Rentals" '
           'is the web label',
     ),
@@ -318,7 +306,7 @@ final rentalRequestScreen = GalleryScreen(
       name: '24-hour expiry line on success',
       provenance: Provenance.proposed,
       source:
-          'RNT-02 decides the 24 hours (API rental.request-expiry-hours); '
+          'The 24 hours come from the API rental.request-expiry-hours; '
           'the web success page does not say it, so the sentence is PROPOSED',
     ),
     ElementGroup(
@@ -326,14 +314,14 @@ final rentalRequestScreen = GalleryScreen(
           'Layout: card order (summary, notes, how it works), full-width '
           'button, in-place success, scroll behaviour',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
     'Breadcrumb Select Car > Details > Checkout (web only)',
-    'Date pickers: dates arrive from car detail (D-15, D-16); a change goes '
+    'Date pickers: dates arrive from car detail; a change goes '
         'back through "Choose Different Dates"',
-    'Currency conversion note and picker (D-11, W-05)',
+    'Currency conversion note and picker',
     'Web booking failure page (BookingFailure): errors show on the form',
     'PAYLOAD_TOO_LARGE message: the note is capped at 1000 characters, so '
         'the request cannot exceed the size limit',

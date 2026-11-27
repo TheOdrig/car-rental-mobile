@@ -20,8 +20,8 @@ void main() {
     });
   });
 
-  group('AppConfig pay flag (D-20)', () {
-    test('is on by default now that S5 exists', () {
+  group('AppConfig pay flag', () {
+    test('is on by default', () {
       expect(
         AppConfig(apiBaseUri: Uri.parse('http://x.test')).payEnabled,
         true,

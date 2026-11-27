@@ -50,19 +50,7 @@ GalleryState _state(
 final rentalDetailPaymentScreen = GalleryScreen(
   id: 'rental-detail-payment',
   title: 'Rental detail, payment status',
-  slice: 'S5',
-  decisionRefs: const [
-    'F-06',
-    'F-07',
-    'RNT-03',
-    'RNT-07',
-    'RNT-09',
-    'PAY-03',
-    'PAY-04',
-    'D-11',
-    'D-18',
-    'D-20',
-  ],
+  area: 'Payments',
   states: [
     _state(
       'pending',
@@ -76,7 +64,7 @@ final rentalDetailPaymentScreen = GalleryScreen(
       'authorized',
       'AUTHORIZED',
       'PaymentSummary status AUTHORIZED (EUR): "Authorized"; no Pay entry; '
-          'the web copy says the amount is captured at pick-up (PAY-04)',
+          'the web copy says the amount is captured at pick-up',
       rentalPayAuthorized,
       paymentInfo(summaryAuthorized),
     ),
@@ -143,7 +131,7 @@ final rentalDetailPaymentScreen = GalleryScreen(
       'pay-later',
       'PENDING, window not open',
       'PENDING with paymentOpensOn in the future: Pay now disabled and the '
-          'opening date shown (approved at 25eb0d9)',
+          'opening date shown',
       rentalPayLater,
       paymentInfo(summaryPending),
     ),
@@ -173,7 +161,7 @@ final rentalDetailPaymentScreen = GalleryScreen(
           'car-rental-web src/entities/payment/ui/rental-payment-status.tsx '
           'and model/rental-payment.ts (isNeverChargedPayment); API '
           'PaymentSummary (status, amount, currency, refundedAmount, '
-          'failureReason), no conversion (D-11)',
+          'failureReason), no conversion',
     ),
     ElementGroup(
       name:
@@ -202,7 +190,7 @@ final rentalDetailPaymentScreen = GalleryScreen(
           'car-rental-web rental-detail.tsx and rental-payment-note.tsx; '
           'Pay again when the payment status is CANCELLED; the payable '
           'statuses are PENDING, FAILED and CANCELLED (isPayableStatus). '
-          'The Pay entry itself was approved at 25eb0d9 (D-20)',
+          'The Pay entry is the one on the rental detail',
     ),
     ElementGroup(
       name:
@@ -210,7 +198,7 @@ final rentalDetailPaymentScreen = GalleryScreen(
           'is captured when you pick up the car."',
       provenance: Provenance.verified,
       source:
-          'car-rental-web pay-rental.tsx AuthorizedView copy (PAY-04); '
+          'car-rental-web pay-rental.tsx AuthorizedView copy; '
           'showing it on the rental detail is PROPOSED placement',
     ),
     ElementGroup(
@@ -220,22 +208,22 @@ final rentalDetailPaymentScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-api RentalStatus.canCancel and RentalLifecycleService.'
-          'cancelRental; D-18 (RNT-07) moves it to S5. Button label and '
-          'style are the approved Cancel of rental-detail',
+          'cancelRental; the app offers it on Confirmed. Button label and '
+          'style are those of the Cancel on rental-detail',
     ),
     ElementGroup(
       name:
-          'Layout: one Payment card that replaces the S4 entry card when '
+          'Layout: one Payment card that replaces the entry card when '
           'payment data is present; the state line of the entry card is '
           'dropped as on the web',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
     'The REQUESTED rental has no payment card (as on the web)',
     'Everything below the Payment card is unchanged from rental-detail '
-        '(approved 25eb0d9); the list card needs no S5 change, its Pay now '
+        '; the list card needs no change, its Pay now '
         'opens pay-rental',
   ],
 );

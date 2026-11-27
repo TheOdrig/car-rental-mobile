@@ -25,7 +25,7 @@ void main() {
   tearDown(() => cubit.close());
 
   group('CarListCubit', () {
-    test('CAT-01 CAT-07 load fetches page 0 of 12 and becomes ready', () async {
+    test('load fetches page 0 of 12 and becomes ready', () async {
       repository.onSearch = (_) async =>
           pageOf([carNumber(1), carNumber(2)], totalPages: 3, total: 30);
 
@@ -55,44 +55,41 @@ void main() {
       expect(cubit.state.cars, isNotEmpty);
     });
 
-    test(
-      'CAT-07 loadMore appends the next page and stops at the end',
-      () async {
-        repository.onSearch = (query) async => switch (query.page) {
-          0 => pageOf(
-            [for (var i = 1; i <= 12; i++) carNumber(i)],
-            totalPages: 2,
-            total: 15,
-          ),
-          _ => pageOf(
-            [for (var i = 13; i <= 15; i++) carNumber(i)],
-            page: 1,
-            totalPages: 2,
-            total: 15,
-          ),
-        };
-        await cubit.load();
-        expect(cubit.state.hasMore, isTrue);
+    test('loadMore appends the next page and stops at the end', () async {
+      repository.onSearch = (query) async => switch (query.page) {
+        0 => pageOf(
+          [for (var i = 1; i <= 12; i++) carNumber(i)],
+          totalPages: 2,
+          total: 15,
+        ),
+        _ => pageOf(
+          [for (var i = 13; i <= 15; i++) carNumber(i)],
+          page: 1,
+          totalPages: 2,
+          total: 15,
+        ),
+      };
+      await cubit.load();
+      expect(cubit.state.hasMore, isTrue);
 
-        final loadingFlags = <bool>[];
-        final subscription = cubit.stream.listen(
-          (s) => loadingFlags.add(s.loadingMore),
-        );
-        await cubit.loadMore();
-        await pumpEventQueue();
-        await subscription.cancel();
+      final loadingFlags = <bool>[];
+      final subscription = cubit.stream.listen(
+        (s) => loadingFlags.add(s.loadingMore),
+      );
+      await cubit.loadMore();
+      await pumpEventQueue();
+      await subscription.cancel();
 
-        expect(loadingFlags, [true, false]);
-        expect(cubit.state.cars.length, 15);
-        expect(cubit.state.cars.last.id, 15);
-        expect(cubit.state.hasMore, isFalse);
-        expect(repository.searches.last.page, 1);
+      expect(loadingFlags, [true, false]);
+      expect(cubit.state.cars.length, 15);
+      expect(cubit.state.cars.last.id, 15);
+      expect(cubit.state.hasMore, isFalse);
+      expect(repository.searches.last.page, 1);
 
-        final requests = repository.searches.length;
-        await cubit.loadMore();
-        expect(repository.searches.length, requests);
-      },
-    );
+      final requests = repository.searches.length;
+      await cubit.loadMore();
+      expect(repository.searches.length, requests);
+    });
 
     test(
       'loadMore ignores a concurrent call and dedupes repeated ids',
@@ -238,7 +235,7 @@ void main() {
       },
     );
 
-    test('CAT-02 filters and sort reload from page 0', () async {
+    test('filters and sort reload from page 0', () async {
       await cubit.load();
       repository.searches.clear();
 
@@ -291,7 +288,7 @@ void main() {
   });
 
   group('FilterOptionsCubit', () {
-    test('CAT-02 loads options from the API', () async {
+    test('loads options from the API', () async {
       final options = FilterOptionsCubit(repository: repository);
       addTearDown(options.close);
 

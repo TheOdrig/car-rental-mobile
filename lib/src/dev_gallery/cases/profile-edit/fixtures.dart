@@ -79,8 +79,7 @@ GalleryState _state(
 final profileEditScreen = GalleryScreen(
   id: 'profile-edit',
   title: 'Profile',
-  slice: 'S6',
-  decisionRefs: const ['F-08', 'PRF-01', 'PRF-03', 'D-02', 'D-21'],
+  area: 'Profile',
   states: [
     _state(
       'default',
@@ -88,7 +87,7 @@ final profileEditScreen = GalleryScreen(
       'GET /api/v1/users/me/profile returned UserDto (firstName, lastName, '
           'phone, email, emailVerified, avatarUrl). Email is read only; Save '
           'Changes stays disabled until a field changes (as on the web). '
-          'Images need bearer headers: DMG-03/PRF-03 stay open, the gallery '
+          'Images need bearer headers: the gallery '
           'draws local placeholders',
       _ready(fixtureProfile),
     ),
@@ -306,10 +305,10 @@ final profileEditScreen = GalleryScreen(
     ),
   ],
   notRendered: const [
-    'The photo picker and camera: needs a decision and a dependency (O-14); '
+    'Camera capture: '
         'the camera button only calls the change-photo callback',
     'Email change, username change, notification settings: the API has no '
         'such endpoints and the web page does not offer them',
-    'Payment Methods tab of the web settings: open decision O-17',
+    'Payment Methods tab of the web settings (the API has no saved cards)',
   ],
 );

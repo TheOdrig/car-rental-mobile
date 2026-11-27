@@ -30,7 +30,7 @@ DamageReport _damage({
 }
 
 void main() {
-  group('DMG-02 canDisputeDamage', () {
+  group('canDisputeDamage', () {
     test('only CHARGED can be disputed, as in the API and the web', () {
       for (final status in DamageStatus.values) {
         expect(
@@ -42,7 +42,7 @@ void main() {
     });
   });
 
-  group('DMG-01 hasDisputeActivity', () {
+  group('hasDisputeActivity', () {
     test('a plain damage has none', () {
       expect(hasDisputeActivity(_damage()), isFalse);
       expect(hasDisputeActivity(_damage(reason: '', notes: '')), isFalse);

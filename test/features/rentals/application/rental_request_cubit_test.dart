@@ -77,7 +77,7 @@ void main() {
     );
   }
 
-  group('loading and date rules (CAT-05 CAT-09 D-16)', () {
+  group('loading and date rules', () {
     blocTest<RentalRequestCubit, RentalRequestState>(
       'loads the car and the price preview for the route dates',
       build: build,
@@ -168,20 +168,17 @@ void main() {
       await cubit.close();
     });
 
-    test(
-      'D-16 a 400 price preview blocks submit and shows no estimate',
-      () async {
-        catalog.onPrice = (_, _, _) =>
-            Future.error(const CatalogValidationFailure());
-        final cubit = build();
-        await cubit.load();
+    test('a 400 price preview blocks submit and shows no estimate', () async {
+      catalog.onPrice = (_, _, _) =>
+          Future.error(const CatalogValidationFailure());
+      final cubit = build();
+      await cubit.load();
 
-        expect(cubit.state.failure, isA<RentalDatesUnavailableFailure>());
-        expect(cubit.state.price, isNull);
-        expect(cubit.state.canSubmit, isFalse);
-        await cubit.close();
-      },
-    );
+      expect(cubit.state.failure, isA<RentalDatesUnavailableFailure>());
+      expect(cubit.state.price, isNull);
+      expect(cubit.state.canSubmit, isFalse);
+      await cubit.close();
+    });
 
     test(
       'a network failure on the preview falls back to the daily rate',
@@ -230,7 +227,7 @@ void main() {
     });
   });
 
-  group('submit (RNT-01 RNT-06)', () {
+  group('submit', () {
     test('sends the draft with the note and shows success', () async {
       rentals.onRequest = (_) async => _created();
       final cubit = build();
@@ -335,7 +332,7 @@ void main() {
     });
   });
 
-  group('uncertain write (RNT-01)', () {
+  group('uncertain write', () {
     Future<RentalRequestCubit> uncertain({
       Future<List<Rental>> Function()? mine,
     }) async {

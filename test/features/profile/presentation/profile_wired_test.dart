@@ -60,7 +60,7 @@ void main() {
     builder = secureImageBuilder(loader);
   });
 
-  group('SecureImageView D-34', () {
+  group('SecureImageView', () {
     testWidgets('shows the loading tile, then the picture', (tester) async {
       final gate = Completer<Uint8List>();
       loader.onLoad = (_) => gate.future;
@@ -195,7 +195,7 @@ void main() {
     });
   });
 
-  group('AccountPage PRF-01', () {
+  group('AccountPage', () {
     testWidgets('shows the identity and opens each entry', (tester) async {
       final opened = <String>[];
       final cubit = AccountCubit(
@@ -296,7 +296,7 @@ void main() {
     });
   });
 
-  group('ProfileEditPage PRF-01 PRF-03', () {
+  group('ProfileEditPage', () {
     Future<ProfileEditCubit> open(WidgetTester tester) async {
       final cubit = ProfileEditCubit(
         repository: repo,
@@ -472,7 +472,7 @@ void main() {
     });
   });
 
-  group('ChangePasswordPage PRF-02', () {
+  group('ChangePasswordPage', () {
     late int signOuts;
 
     Future<void> open(WidgetTester tester) async {
@@ -516,26 +516,25 @@ void main() {
       expect(repo.passwords, isEmpty);
     });
 
-    testWidgets(
-      'D-29 success shows the message, clears the form and signs out',
-      (tester) async {
-        await open(tester);
+    testWidgets('success shows the message, clears the form and signs out', (
+      tester,
+    ) async {
+      await open(tester);
 
-        await fill(tester, 'old-secret-1', 'new-secret-22', 'new-secret-22');
-        await tester.tap(find.text(ProfileCopy.updatePassword));
-        await tester.pumpAndSettle();
+      await fill(tester, 'old-secret-1', 'new-secret-22', 'new-secret-22');
+      await tester.tap(find.text(ProfileCopy.updatePassword));
+      await tester.pumpAndSettle();
 
-        expect(find.text(ProfileCopy.passwordChangeSuccess), findsOneWidget);
-        expect(signOuts, 1);
-        for (final field in tester.widgetList<TextField>(
-          find.byType(TextField),
-        )) {
-          expect(field.controller!.text, isEmpty);
-        }
-      },
-    );
+      expect(find.text(ProfileCopy.passwordChangeSuccess), findsOneWidget);
+      expect(signOuts, 1);
+      for (final field in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        expect(field.controller!.text, isEmpty);
+      }
+    });
 
-    testWidgets('D-29 Back is blocked while the success message is shown', (
+    testWidgets('Back is blocked while the success message is shown', (
       tester,
     ) async {
       signOuts = 0;
@@ -571,9 +570,7 @@ void main() {
       expect(signOuts, 1);
     });
 
-    testWidgets('a wrong current password uses the approved title', (
-      tester,
-    ) async {
+    testWidgets('a wrong current password uses the title', (tester) async {
       repo.onPassword = (_, _) =>
           Future.error(const PasswordIncorrectFailure());
       await open(tester);

@@ -46,7 +46,7 @@ DamageListScreen _screen(
 void main() {
   defineStateRenderTests(damageListScreen, _expected);
 
-  group('DMG-01 list', () {
+  group('list', () {
     testWidgets('every status shows its web label and the right buttons', (
       tester,
     ) async {

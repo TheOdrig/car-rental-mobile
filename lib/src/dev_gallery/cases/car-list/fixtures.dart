@@ -79,7 +79,7 @@ const _filteredState = CarListViewState(
 final carListScreen = GalleryScreen(
   id: 'car-list',
   title: 'Car list',
-  decisionRefs: const ['F-03', 'CAT-01', 'CAT-02', 'D-10', 'D-11'],
+  area: 'Catalog',
   states: [
     GalleryState(
       id: 'default',
@@ -88,7 +88,7 @@ final carListScreen = GalleryScreen(
           'GET /api/v1/cars/search with carStatusType=AVAILABLE, sortBy, '
           'sortDirection, page, size (public, no sign-in). Response: '
           'PageResponsePublicCarResponse. Tabs are interactive: Rentals and '
-          'Account show the guest prompt (D-10).',
+          'Account show the guest prompt.',
       builder: (_) => carListShell(_defaultState),
     ),
     GalleryState(
@@ -124,16 +124,16 @@ final carListScreen = GalleryScreen(
       id: 'rentals-guest',
       label: 'Rentals tab, guest',
       api:
-          'No request. Guest prompt only (D-10); the Rentals content is S4 '
-          'and not part of this preview',
+          'No request. Guest prompt only; the Rentals content has its own screens '
+          'and is not part of this state',
       builder: (_) => carListShell(_defaultState, tab: MainTab.rentals),
     ),
     GalleryState(
       id: 'account-guest',
       label: 'Account tab, guest',
       api:
-          'No request. Guest prompt only (D-10); the Account content is S6 '
-          'and not part of this preview',
+          'No request. Guest prompt only; the Account content has its own screens '
+          'and is not part of this state',
       builder: (_) => carListShell(_defaultState, tab: MainTab.account),
     ),
   ],
@@ -183,23 +183,23 @@ final carListScreen = GalleryScreen(
     ElementGroup(
       name: 'Prices in the currency the API returns, no conversion note',
       provenance: Provenance.verified,
-      source: 'D-11, W-05 (the web converts; mobile does not)',
+      source: 'the web converts prices; the app shows the API currency',
     ),
     ElementGroup(
       name:
           'Bottom navigation: Cars, Rentals, Account; open without sign-in; '
           'guest prompt on Rentals and Account (heading is the tab name, '
-          'body and buttons reuse the approved login copy)',
+          'body and buttons reuse the login copy)',
       provenance: Provenance.verified,
       source:
-          'D-10; copy from AuthCopy loginSubtitle, loginButton and '
+          'copy from AuthCopy loginSubtitle, loginButton and '
           'createAccountLink',
     ),
     ElementGroup(
       name: 'Search field',
       provenance: Provenance.verified,
       source:
-          'F-03 and CAT-01 (searchTerm on /cars/search); the hint text '
+          'searchTerm on /cars/search; the hint text '
           '"Search cars" is PROPOSED microcopy',
     ),
     ElementGroup(
@@ -207,18 +207,17 @@ final carListScreen = GalleryScreen(
           'Layout: single-column cards, search field and filter button '
           'order, tab icons, placeholder image area',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
-    'Date-based availability search, Total and discount badge on cards '
-        '(O-03)',
-    'Numbered pagination (O-04); the list shows the count text only',
-    'Price range filter (O-05)',
+    'Date-based availability search, Total and discount badge on cards (not built)',
+    'Numbered pagination; the list shows the count text only',
+    'Price range filter',
     'Grid and list view toggle, breadcrumb, raw API error text box (web '
         'only)',
-    'Home hero, featured carousel and promotional banners (D-10 makes the '
-        'car list the entry point)',
-    'Converted-price notes (W-05)',
+    'Home hero, featured carousel and promotional banners (the app opens '
+        'on the car list)',
+    'Converted-price notes',
   ],
 );

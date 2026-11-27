@@ -4,7 +4,7 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('D-04 only pk_test_ publishable keys are accepted', () {
+  test('only pk_test_ publishable keys are accepted', () {
     expect(isTestPublishableKey('pk_test_51Abc'), isTrue);
     for (final key in [
       null,
@@ -17,7 +17,7 @@ void main() {
     }
   });
 
-  test('D-23 AUTHORIZED and CAPTURED are secured, nothing else is', () {
+  test('AUTHORIZED and CAPTURED are secured, nothing else is', () {
     final secured = RentalPaymentStatus.values.where((s) => s.isSecured);
     expect(secured, [
       RentalPaymentStatus.authorized,
@@ -25,7 +25,7 @@ void main() {
     ]);
   });
 
-  test('D-25 PAY-07 the cancel outcome follows the payment status', () {
+  test('the cancel outcome follows the payment status', () {
     const confirmed = RentalStatus.confirmed;
     expect(
       cancelOutcomeFor(confirmed, RentalPaymentStatus.authorized),

@@ -47,8 +47,7 @@ GalleryState _state(
 final damageDisputeScreen = GalleryScreen(
   id: 'damage-dispute',
   title: 'Dispute damage charge',
-  slice: 'S6',
-  decisionRefs: const ['F-09', 'DMG-02', 'D-10'],
+  area: 'Damages',
   states: [
     _state(
       'default',
@@ -90,7 +89,7 @@ final damageDisputeScreen = GalleryScreen(
       'Refused: status changed',
       'POST answered 400 DAMAGE_DISPUTE_ERROR "Cannot create dispute in '
           'current status: DISPUTED" (the status is no longer CHARGED). The '
-          'wording and what the app does next are open decision O-20',
+          'app shows the API message and reads the report again',
       const DamageDisputeViewState(
         failureMessage: 'Cannot create dispute in current status: DISPUTED',
       ),

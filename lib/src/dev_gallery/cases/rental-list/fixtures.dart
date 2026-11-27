@@ -50,18 +50,7 @@ RentalListViewState _ready({
 final rentalListScreen = GalleryScreen(
   id: 'rental-list',
   title: 'My rentals',
-  slice: 'S4',
-  decisionRefs: const [
-    'F-06',
-    'RNT-03',
-    'RNT-05',
-    'RNT-07',
-    'RNT-08',
-    'RNT-09',
-    'D-06',
-    'D-10',
-    'D-11',
-  ],
+  area: 'Rentals',
   states: [
     GalleryState(
       id: 'default',
@@ -72,7 +61,7 @@ final rentalListScreen = GalleryScreen(
           'fixture holds one rental per RentalStatus (REQUESTED, CONFIRMED '
           'unpaid with the pay window open and not yet open, CONFIRMED with '
           'AUTHORIZED payment, IN_USE, RETURNED) and CANCELLED by CUSTOMER, '
-          'SYSTEM and ADMIN. Refreshes on pull and on app resume (RNT-05)',
+          'SYSTEM and ADMIN. Refreshes on pull and on app resume',
       builder: (_) => rentalListShell(_ready()),
     ),
     GalleryState(
@@ -95,7 +84,7 @@ final rentalListScreen = GalleryScreen(
       id: 'cancel-confirm',
       label: 'Cancel confirm',
       api:
-          'Cancel on a REQUESTED card opens the confirmation (RNT-04); '
+          'Cancel on a REQUESTED card opens the confirmation; '
           'POST /api/v1/rentals/1042/cancel is sent only after Yes, Cancel '
           'Rental',
       builder: (_) => rentalListShell(
@@ -172,7 +161,7 @@ final rentalListScreen = GalleryScreen(
           'car-rental-web src/entities/rental/lib/utils.ts (RENTAL_TABS, '
           'isUpcomingRental); src/features/manage-rentals/ui/rental-tabs.tsx '
           'and rental-list.tsx. Loading every page and filtering on the '
-          'device is open question O-08 (RNT-08)',
+          'device follows the web',
     ),
     ElementGroup(
       name:
@@ -194,16 +183,15 @@ final rentalListScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/entities/rental/lib/utils.ts getActionButtons. '
-          'Pay Now belongs to S5; what it does before S5 is open question '
-          'O-09 (RNT-09). Cancel only on Requested follows the web; '
-          'Confirmed is open question O-07 (RNT-07)',
+          'Pay Now opens pay-rental. The web offers Cancel only on Requested; '
+          'the app also offers it on Confirmed',
     ),
     ElementGroup(
       name:
           'Cancel confirmation: title, text, Vehicle, Dates, Total, Keep '
           'Rental, Yes, Cancel Rental',
       provenance: Provenance.verified,
-      source: 'car-rental-web my-rentals-content.tsx AlertDialog (RNT-04)',
+      source: 'car-rental-web my-rentals-content.tsx AlertDialog',
     ),
     ElementGroup(
       name: 'Error "Failed to load rentals", its text and "Try again"',
@@ -212,10 +200,10 @@ final rentalListScreen = GalleryScreen(
     ),
     ElementGroup(
       name:
-          'Guest state of the Rentals tab: the approved sign-in prompt, '
+          'Guest state of the Rentals tab: the sign-in prompt, '
           'unchanged',
       provenance: Provenance.verified,
-      source: 'D-10; approved at b3a9ba7 (car-list state rentals-guest)',
+      source: 'same prompt as the car-list state rentals-guest',
     ),
     ElementGroup(
       name:
@@ -223,13 +211,13 @@ final rentalListScreen = GalleryScreen(
           'row, status badge colours from existing tokens (info maps to '
           'primary-subtle)',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
-    'Numbered pagination (web); the list scrolls (O-08)',
-    'Converted prices (D-11, W-05)',
-    'Pull-to-refresh hint: RNT-05 decides the behaviour, no visible text',
+    'Numbered pagination (web); the list scrolls',
+    'Converted prices',
+    'Pull-to-refresh hint: refresh on pull and on resume, no visible text',
     'Cancel progress and failure on the list: the web uses toasts; a '
         'failed cancel is shown on the detail screen',
   ],

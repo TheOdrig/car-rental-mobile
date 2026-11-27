@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('request page (F-05)', () {
+  group('request page', () {
     testWidgets('default shows the car, dates, estimate and the form', (
       tester,
     ) async {
@@ -151,7 +151,7 @@ void main() {
       expect(rentals.requests, isEmpty);
     });
 
-    testWidgets('RNT-06 the note is sent with the request', (tester) async {
+    testWidgets('the note is sent with the request', (tester) async {
       rentals.onRequest = (_) async => _created();
       await pumpRequest(tester);
 
@@ -184,21 +184,20 @@ void main() {
       expect(find.text(RentalsCopy.successTitle), findsOneWidget);
     });
 
-    testWidgets(
-      'RNT-02 success: View Booking Details opens the created rental',
-      (tester) async {
-        rentals.onRequest = (_) async => _created();
-        await pumpRequest(tester);
-        await submit(tester);
+    testWidgets('success: View Booking Details opens the created rental', (
+      tester,
+    ) async {
+      rentals.onRequest = (_) async => _created();
+      await pumpRequest(tester);
+      await submit(tester);
 
-        await _reveal(tester, find.text(RentalsCopy.viewBookingDetails));
-        await tester.tap(find.text(RentalsCopy.viewBookingDetails));
-        await tester.pumpAndSettle();
+      await _reveal(tester, find.text(RentalsCopy.viewBookingDetails));
+      await tester.tap(find.text(RentalsCopy.viewBookingDetails));
+      await tester.pumpAndSettle();
 
-        expect(viewed, 1042);
-        expect(find.text(RentalsProposedCopy.expiresNote), findsOneWidget);
-      },
-    );
+      expect(viewed, 1042);
+      expect(find.text(RentalsProposedCopy.expiresNote), findsOneWidget);
+    });
 
     final errors = <String, (RentalFailure, String)>{
       'dates taken': (
@@ -261,7 +260,7 @@ void main() {
       });
     });
 
-    testWidgets('RNT-01 uncertain: paused button, check My Rentals, no retry', (
+    testWidgets('uncertain: paused button, check My Rentals, no retry', (
       tester,
     ) async {
       rentals.onRequest = (_) => rentalFailure(const RentalUncertainFailure());
@@ -280,7 +279,7 @@ void main() {
       expect(rentals.requests, hasLength(1));
     });
 
-    testWidgets('RNT-01 uncertain then resume finds the rental and succeeds', (
+    testWidgets('uncertain then resume finds the rental and succeeds', (
       tester,
     ) async {
       rentals.onRequest = (_) => rentalFailure(const RentalUncertainFailure());
@@ -311,7 +310,7 @@ void main() {
       expect(rentals.requests, hasLength(1));
     });
 
-    testWidgets('RNT-01 Check again reconciles and succeeds on a match', (
+    testWidgets('Check again reconciles and succeeds on a match', (
       tester,
     ) async {
       rentals.onRequest = (_) => rentalFailure(const RentalUncertainFailure());
@@ -370,7 +369,7 @@ void main() {
       expect(find.text(RentalsCopy.requestRental), findsNothing);
     });
 
-    testWidgets('D-16 a 400 price preview blocks with the dates message', (
+    testWidgets('a 400 price preview blocks with the dates message', (
       tester,
     ) async {
       catalog.onPrice = (_, _, _) =>
@@ -382,9 +381,7 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('CAT-04 an unavailable car cannot be requested', (
-      tester,
-    ) async {
+    testWidgets('an unavailable car cannot be requested', (tester) async {
       catalog.onCar = (_) async => fixtureCarDetailMaintenance;
       await pumpRequest(tester);
 
@@ -396,7 +393,7 @@ void main() {
     });
   });
 
-  group('list page (F-06)', () {
+  group('list page', () {
     Future<RentalListCubit> pumpList(
       WidgetTester tester, {
       bool payEnabled = false,
@@ -426,9 +423,7 @@ void main() {
       return cubit;
     }
 
-    testWidgets('RNT-08 shows tabs with counts and the stat tiles', (
-      tester,
-    ) async {
+    testWidgets('shows tabs with counts and the stat tiles', (tester) async {
       rentals.onMine = () async => fixtureRentals;
       await pumpList(tester);
 
@@ -464,7 +459,7 @@ void main() {
       expect(find.text(RentalsCopy.rentalsTitle), findsOneWidget);
     });
 
-    testWidgets('RNT-05 pull-to-refresh reloads the list', (tester) async {
+    testWidgets('pull-to-refresh reloads the list', (tester) async {
       rentals.onMine = () async => [rentalRequested];
       await pumpList(tester);
       expect(rentals.mineCalls, 1);
@@ -476,7 +471,7 @@ void main() {
       expect(rentals.mineCalls, 2);
     });
 
-    testWidgets('RNT-05 resuming the app reloads the list', (tester) async {
+    testWidgets('resuming the app reloads the list', (tester) async {
       rentals.onMine = () async => [rentalRequested];
       await pumpList(tester);
 
@@ -486,7 +481,7 @@ void main() {
       expect(rentals.mineCalls, 2);
     });
 
-    testWidgets('RNT-04 cancel confirms before the API call', (tester) async {
+    testWidgets('cancel confirms before the API call', (tester) async {
       rentals.onRental = (_) async => rentalRequested;
       rentals.onMine = () async => [rentalRequested];
       rentals.onCancel = (_) async => rentalRequested;
@@ -511,9 +506,7 @@ void main() {
       expect(find.text(RentalsCopy.cancelListTitle), findsNothing);
     });
 
-    testWidgets('RNT-04 a refused cancel shows the failed state', (
-      tester,
-    ) async {
+    testWidgets('a refused cancel shows the failed state', (tester) async {
       rentals.onRental = (_) async => rentalRequested;
       rentals.onMine = () async => [rentalRequested];
       rentals.onCancel = (_) =>
@@ -529,7 +522,7 @@ void main() {
       expect(find.text(RentalsCopy.cancelNotAllowed), findsOneWidget);
     });
 
-    testWidgets('D-20 RNT-09 the Pay entry is hidden while the flag is off', (
+    testWidgets('the Pay entry is hidden while the flag is off', (
       tester,
     ) async {
       rentals.onMine = () async => [rentalConfirmedPayable];
@@ -540,7 +533,7 @@ void main() {
       expect(find.text(RentalAction.view.label), findsOneWidget);
     });
 
-    testWidgets('D-20 the Pay entry shows when the flag is on', (tester) async {
+    testWidgets('the Pay entry shows when the flag is on', (tester) async {
       rentals.onMine = () async => [rentalConfirmedPayable];
       await pumpList(tester, payEnabled: true);
 
@@ -557,7 +550,7 @@ void main() {
     });
   });
 
-  group('detail page (RNT-03)', () {
+  group('detail page', () {
     Future<RentalDetailCubit> pumpDetail(
       WidgetTester tester, {
       bool payEnabled = false,
@@ -588,7 +581,7 @@ void main() {
       return cubit;
     }
 
-    testWidgets('RNT-04 shows the rental and cancels after the confirmation', (
+    testWidgets('shows the rental and cancels after the confirmation', (
       tester,
     ) async {
       rentals.onRental = (_) async => rentalRequested;
@@ -610,33 +603,32 @@ void main() {
       expect(rentals.rentalCalls, greaterThanOrEqualTo(2));
     });
 
-    testWidgets('RNT-10 the detail has no Driver Details card', (tester) async {
+    testWidgets('the detail has no Driver Details card', (tester) async {
       rentals.onRental = (_) async => rentalRequested;
       await pumpDetail(tester);
 
       expect(find.textContaining('Driver'), findsNothing);
     });
 
-    testWidgets('D-18 a rental in use has no cancel button', (tester) async {
+    testWidgets('a rental in use has no cancel button', (tester) async {
       rentals.onRental = (_) async => rentalInUse;
       await pumpDetail(tester);
 
       expect(find.text(RentalsCopy.cancelAction), findsNothing);
     });
 
-    testWidgets(
-      'D-20 Pay Now is hidden with the flag off and shown with it on',
-      (tester) async {
-        rentals.onRental = (_) async => rentalConfirmedPayable;
-        payments.onPayment = (_) async =>
-            summaryOf(RentalPaymentStatus.pending, rentalId: 1041);
-        await pumpDetail(tester);
-        expect(find.text(RentalsCopy.payNow), findsNothing);
+    testWidgets('Pay Now is hidden with the flag off and shown with it on', (
+      tester,
+    ) async {
+      rentals.onRental = (_) async => rentalConfirmedPayable;
+      payments.onPayment = (_) async =>
+          summaryOf(RentalPaymentStatus.pending, rentalId: 1041);
+      await pumpDetail(tester);
+      expect(find.text(RentalsCopy.payNow), findsNothing);
 
-        await pumpDetail(tester, payEnabled: true);
-        expect(find.text(RentalsCopy.payNow), findsOneWidget);
-      },
-    );
+      await pumpDetail(tester, payEnabled: true);
+      expect(find.text(RentalsCopy.payNow), findsOneWidget);
+    });
 
     testWidgets('not found and failure states', (tester) async {
       rentals.onRental = (_) => rentalFailure(const RentalNotFoundFailure());
@@ -655,9 +647,7 @@ void main() {
       expect(find.text('Rental CR-001042'), findsOneWidget);
     });
 
-    testWidgets('RNT-05 resuming the app refreshes the open detail', (
-      tester,
-    ) async {
+    testWidgets('resuming the app refreshes the open detail', (tester) async {
       rentals.onRental = (_) async => rentalRequested;
       await pumpDetail(tester);
       expect(rentals.rentalCalls, 1);
@@ -683,7 +673,7 @@ void main() {
       expect(rentals.rentalCalls, 2);
     });
 
-    group('D-41 quiet refresh leaves an open cancel dialog alone', () {
+    group('quiet refresh leaves an open cancel dialog alone', () {
       Future<void> advance(WidgetTester tester) async {
         await tester.pump(const Duration(seconds: 31));
         await tester.pumpAndSettle();
@@ -772,9 +762,9 @@ void main() {
       });
     });
 
-    group('payment card (F-06, PAY-03)', () {
+    group('payment card', () {
       testWidgets(
-        'an authorized payment shows its status and the PAY-04 note',
+        'an authorized payment shows its status and the payment note',
         (tester) async {
           rentals.onRental = (_) async => rentalPayAuthorized;
           payments.onPayment = (_) async =>
@@ -834,7 +824,7 @@ void main() {
       });
     });
 
-    group('Confirmed cancel (D-18, D-25, PAY-07)', () {
+    group('Confirmed cancel', () {
       Future<void> openCancel(
         WidgetTester tester,
         Rental rental,

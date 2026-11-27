@@ -42,7 +42,7 @@ DamageDisputeScreen _screen(
 void main() {
   defineStateRenderTests(damageDisputeScreen, _expected);
 
-  group('DMG-02 validation', () {
+  group('validation', () {
     test('an empty or blank reason is required', () {
       for (final reason in ['', '   ']) {
         expect(
@@ -76,7 +76,7 @@ void main() {
     });
   });
 
-  group('DMG-02 form', () {
+  group('form', () {
     testWidgets('Submit sends both typed values', (tester) async {
       DamageDisputeFormData? sent;
       await pumpPhoneWidget(

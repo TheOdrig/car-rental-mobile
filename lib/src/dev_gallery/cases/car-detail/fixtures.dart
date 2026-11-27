@@ -57,7 +57,7 @@ CarDetailViewState _ready({
 final carDetailScreen = GalleryScreen(
   id: 'car-detail',
   title: 'Car detail',
-  decisionRefs: const ['F-04', 'CAT-03', 'CAT-04', 'CAT-05', 'D-10', 'D-11'],
+  area: 'Catalog',
   states: [
     GalleryState(
       id: 'default',
@@ -66,7 +66,7 @@ final carDetailScreen = GalleryScreen(
           'GET /api/v1/cars/101 (PublicCarResponse), GET '
           '/api/v1/cars/101/availability/calendar, GET '
           '/api/v1/cars/101/similar. No dates chosen yet; a guest sees the '
-          'sign-in prompt at the action (D-10)',
+          'sign-in prompt at the action',
       builder: (_) => carDetailBody(_ready()),
     ),
     GalleryState(
@@ -74,8 +74,7 @@ final carDetailScreen = GalleryScreen(
       label: 'Dates selected, price preview',
       api:
           'GET /api/v1/pricing/preview?carId=101&startDate=2027-03-12'
-          '&endDate=2027-03-15 returns PricingResponse (display only, '
-          'CAT-05). Guest action',
+          '&endDate=2027-03-15 returns PricingResponse (display only). Guest action',
       builder: (_) => carDetailBody(
         _ready(start: _start, end: _end, phase: PricePhase.ready),
       ),
@@ -100,7 +99,7 @@ final carDetailScreen = GalleryScreen(
       label: 'Signed in, request action',
       api:
           'Same data as dates-selected. The action leads to the rental '
-          'request (S4); only the entry point is shown here',
+          'request; only the entry point is shown here',
       builder: (_) => carDetailBody(
         _ready(
           signedIn: true,
@@ -215,7 +214,7 @@ final carDetailScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/widgets/car-booking-card/ui/'
-          'car-booking-card.tsx; D-10',
+          'car-booking-card.tsx',
     ),
     ElementGroup(
       name: 'Booked-range message and not-bookable messages',
@@ -232,7 +231,7 @@ final carDetailScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/features/book-car/ui/checkout/'
-          'booking-summary.tsx; API PricingResponse; CAT-05, D-11',
+          'booking-summary.tsx; API PricingResponse',
     ),
     ElementGroup(
       name:
@@ -241,7 +240,7 @@ final carDetailScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/entities/car/ui/similar-cars-section.tsx and '
-          'similar-car-card.tsx; API SimilarCarDto; CAT-03',
+          'similar-car-card.tsx; API SimilarCarDto',
     ),
     ElementGroup(
       name: 'Not found and error states',
@@ -257,20 +256,20 @@ final carDetailScreen = GalleryScreen(
       provenance: Provenance.verified,
       source:
           'car-rental-web src/features/manage-rentals/ui/rental-form.tsx; '
-          'F-04 and the S3 brief: sign-in is needed only at the action (D-10)',
+          'sign-in is needed only at the action',
     ),
     ElementGroup(
       name:
           'Section order (availability above the booking card), image '
           'area, selected-range highlight on the calendar, spec grid',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
     'Rental validation messages other than the booked range (start in the '
-        'past, longer than 30 days; S4 request rules)',
-    'Converted-price notes (W-05)',
+        'past, longer than 30 days; shown on the rental request screen)',
+    'Converted-price notes',
     'Go home button of the web error page (the app has a bottom '
         'navigation)',
   ],

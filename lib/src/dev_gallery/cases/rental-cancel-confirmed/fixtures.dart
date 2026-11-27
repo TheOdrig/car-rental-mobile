@@ -39,16 +39,7 @@ GalleryState _state(
 final rentalCancelConfirmedScreen = GalleryScreen(
   id: 'rental-cancel-confirmed',
   title: 'Cancel a confirmed rental',
-  slice: 'S5',
-  decisionRefs: const [
-    'F-06',
-    'RNT-04',
-    'RNT-07',
-    'PAY-04',
-    'PAY-07',
-    'D-11',
-    'D-18',
-  ],
+  area: 'Rentals',
   states: [
     _state(
       'authorized',
@@ -101,7 +92,7 @@ final rentalCancelConfirmedScreen = GalleryScreen(
       source:
           'car-rental-web cancel-rental-dialog.tsx and rental-card.tsx '
           '(the card wording is used because the detail wording says '
-          '"rental request"); approved at 25eb0d9 (RNT-04)',
+          '"rental request")',
     ),
     ElementGroup(
       name:
@@ -112,7 +103,7 @@ final rentalCancelConfirmedScreen = GalleryScreen(
           'No customer-facing web copy exists. The web admin cancel says '
           '"The customer is notified and any authorized payment is released." '
           '(process-rentals admin-rental-detail.ts). The wording here states '
-          'what RentalRefundService does per payment status; see O-13 (PAY-07)',
+          'what RentalRefundService does per payment status',
     ),
     ElementGroup(
       name: 'Cancel failure on a payment error',
@@ -120,12 +111,12 @@ final rentalCancelConfirmedScreen = GalleryScreen(
       source:
           'The web shows the raw API message for errors other than '
           'RENTAL_CANCEL_NOT_ALLOWED; the API text names the gateway '
-          'transaction, so a customer sentence is proposed (O-13)',
+          'transaction, so a customer sentence is proposed',
     ),
     ElementGroup(
       name: 'Amounts in the API currency, no conversion',
       provenance: Provenance.verified,
-      source: 'D-11; RentalResponse.totalPrice and currency',
+      source: 'RentalResponse.totalPrice and currency',
     ),
   ],
   notRendered: const [

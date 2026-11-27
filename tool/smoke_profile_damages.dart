@@ -245,7 +245,7 @@ Future<void> _profileHalf(
 ) async {
   final read = await me.profiles.profile();
   _check(
-    'PRF-01 GET /users/me/profile returns the synthetic user',
+    'GET /users/me/profile returns the synthetic user',
     read.username == username && !read.hasAvatar,
     'id ${read.id}, emailVerified ${read.emailVerified}',
   );
@@ -258,7 +258,7 @@ Future<void> _profileHalf(
     ),
   );
   _check(
-    'PRF-01 PUT replaces the profile; phone is sent without separators',
+    'PUT replaces the profile; phone is sent without separators',
     updated.firstName == 'Smoke' &&
         updated.lastName == 'Tester' &&
         updated.phone == '+905551234567',
@@ -266,7 +266,7 @@ Future<void> _profileHalf(
   );
   final reread = await me.profiles.profile();
   _check(
-    'PRF-01 a read after the PUT returns the saved values',
+    'a read after the PUT returns the saved values',
     reread.firstName == 'Smoke' &&
         reread.lastName == 'Tester' &&
         reread.phone == '+905551234567',
@@ -275,7 +275,7 @@ Future<void> _profileHalf(
     const ProfileUpdate(firstName: 'Smoke'),
   );
   _check(
-    'PRF-01 omitted fields are cleared by the PUT',
+    'omitted fields are cleared by the PUT',
     cleared.firstName == 'Smoke' &&
         cleared.lastName == null &&
         cleared.phone == null,
@@ -290,7 +290,7 @@ Future<void> _profileHalf(
       ? invalidBody['errors']
       : null;
   _check(
-    'PRF-01 a bad phone is a 400 with a field error (never sent by the app)',
+    'a bad phone is a 400 with a field error (never sent by the app)',
     invalid.statusCode == 400 &&
         invalidFields is List<dynamic> &&
         invalidFields.any(
@@ -304,18 +304,18 @@ Future<void> _profileHalf(
     AvatarFile(name: 'avatar.png', mimeType: 'image/png', bytes: png),
   );
   _check(
-    'PRF-03 POST /users/me/avatar answers 200 with an avatarUrl',
+    'POST /users/me/avatar answers 200 with an avatarUrl',
     url != null && url.startsWith('/api/v1/files/avatars/'),
     '$url',
   );
   final withAvatar = await me.profiles.profile();
   _check(
-    'PRF-03 the profile read after the upload carries the avatar',
+    'the profile read after the upload carries the avatar',
     withAvatar.avatarUrl == url,
   );
   final fetched = await me.images.load(withAvatar.avatarUrl!);
   _check(
-    'PRF-03 D-34 the avatar loads with the bearer and is the uploaded PNG',
+    'the avatar loads with the bearer and is the uploaded PNG',
     _isPng(fetched) && _same(fetched, png),
     '${fetched.length} bytes',
   );
@@ -327,7 +327,7 @@ Future<void> _profileHalf(
     ),
   );
   _check(
-    'PRF-03 the same URL without a bearer is refused',
+    'the same URL without a bearer is refused',
     bare.statusCode == 401 || bare.statusCode == 403,
     'status ${bare.statusCode}',
   );
@@ -341,13 +341,13 @@ Future<void> _profileHalf(
     ),
   );
   _check(
-    'PRF-03 the API refuses a file that is not an image with FILE_UPLOAD_ERROR',
+    'the API refuses a file that is not an image with FILE_UPLOAD_ERROR',
     text is AvatarRejectedFailure && (text.message?.isNotEmpty ?? false),
     '$text ${text is AvatarRejectedFailure ? text.message : ''}',
   );
   final stillThere = await me.profiles.profile();
   _check(
-    'PRF-03 a refused upload keeps the previous avatar',
+    'a refused upload keeps the previous avatar',
     stillThere.avatarUrl == url,
   );
 
@@ -355,22 +355,22 @@ Future<void> _profileHalf(
     AvatarFile(name: 'second.png', mimeType: 'image/png', bytes: _png(2)),
   );
   _check(
-    'PRF-03 a second upload replaces the avatar',
+    'a second upload replaces the avatar',
     second != null && second != url,
   );
   final replaced = await _errorOf(me.images.load(url!));
   _check(
-    'PRF-03 the replaced avatar file is gone (404)',
+    'the replaced avatar file is gone (404)',
     replaced is SecureImageException && replaced.statusCode == 404,
     '$replaced',
   );
 
   await me.profiles.removeAvatar();
   final removed = await me.profiles.profile();
-  _check('PRF-03 DELETE /users/me/avatar removes it', !removed.hasAvatar);
+  _check('DELETE /users/me/avatar removes it', !removed.hasAvatar);
   final gone = await _errorOf(me.images.load(second!));
   _check(
-    'PRF-03 the removed avatar file is gone (404)',
+    'the removed avatar file is gone (404)',
     gone is SecureImageException && gone.statusCode == 404,
     '$gone',
   );
@@ -382,7 +382,7 @@ Future<void> _profileHalf(
     ),
   );
   _check(
-    'PRF-02 a wrong current password maps to PasswordIncorrectFailure',
+    'a wrong current password maps to PasswordIncorrectFailure',
     wrong is PasswordIncorrectFailure,
     '$wrong',
   );
@@ -390,7 +390,7 @@ Future<void> _profileHalf(
     me.profiles.changePassword(current: password, next: password),
   );
   _check(
-    'PRF-02 the same password maps to PasswordRejectedFailure with the API text',
+    'the same password maps to PasswordRejectedFailure with the API text',
     same is PasswordRejectedFailure &&
         (same.message ?? '').contains('must be different'),
     '${same is PasswordRejectedFailure ? same.message : same}',
@@ -399,10 +399,10 @@ Future<void> _profileHalf(
   final oldRefresh = (await me.store.read())!.refreshToken;
   final fresh = '${_password(random)}n';
   await me.profiles.changePassword(current: password, next: fresh);
-  _check('PRF-02 POST /users/me/password answers 200', true);
+  _check('POST /users/me/password answers 200', true);
   final rejected = await _errorOf(me.authApi.refresh(oldRefresh));
   _check(
-    'PRF-02 D-29 the old refresh token is rejected after the change',
+    'the old refresh token is rejected after the change',
     rejected is RefreshRejectedException,
     '$rejected',
   );
@@ -411,13 +411,13 @@ Future<void> _profileHalf(
         .login(username: username, password: password),
   );
   _check(
-    'PRF-02 the old password no longer signs in',
+    'the old password no longer signs in',
     oldLogin is InvalidCredentialsFailure,
     '$oldLogin',
   );
   final newLogin = await AuthApi(dio: createDio(baseUri: me.base))
       .login(username: username, password: fresh);
-  _check('PRF-02 the new password signs in', newLogin.username == username);
+  _check('the new password signs in', newLogin.username == username);
 }
 
 Future<Rental> _requestRentalToday(
@@ -450,10 +450,10 @@ Future<void> _damagesHalf(
   Random random,
 ) async {
   final empty = await me.damages.myDamages();
-  _check('DMG-01 a fresh customer has no damages', empty.isEmpty);
+  _check('a fresh customer has no damages', empty.isEmpty);
   final missing = await _errorOf(me.damages.damage(999999999));
   _check(
-    'DMG-01 an unknown damage maps to DamageNotFoundFailure',
+    'an unknown damage maps to DamageNotFoundFailure',
     missing is DamageNotFoundFailure,
     '$missing',
   );
@@ -500,7 +500,7 @@ Future<void> _damagesHalf(
 
   final reported = await me.damages.damage(damageId);
   _check(
-    'DMG-01 the customer reads a REPORTED damage with its car and location',
+    'the customer reads a REPORTED damage with its car and location',
     reported.status == DamageStatus.reported &&
         reported.rentalId == rental.id &&
         reported.damageLocation == 'Front bumper' &&
@@ -509,19 +509,19 @@ Future<void> _damagesHalf(
   );
   final listed = await me.damages.myDamages();
   _check(
-    'DMG-01 D-32 GET /damages/me lists it',
+    'GET /damages/me lists it',
     listed.any((d) => d.id == damageId),
     '${listed.length} item(s)',
   );
   _check(
-    'DMG-02 only CHARGED can be disputed: REPORTED is not offered',
+    'only CHARGED can be disputed: REPORTED is not offered',
     !canDisputeDamage(reported.status),
   );
   final early = await _errorOf(
     me.damages.dispute(damageId, reason: 'Too early'),
   );
   _check(
-    'DMG-02 D-33 a dispute on a REPORTED damage is a 400 DAMAGE_DISPUTE_ERROR '
+    'a dispute on a REPORTED damage is a 400 DAMAGE_DISPUTE_ERROR '
     'with the API message',
     early is DamageDisputeRejectedFailure &&
         (early.message ?? '').contains('REPORTED'),
@@ -559,7 +559,7 @@ Future<void> _damagesHalf(
   );
   final assessed = await me.damages.damage(damageId);
   _check(
-    'DMG-01 an ASSESSED damage shows the cost details',
+    'an ASSESSED damage shows the cost details',
     assessed.status == DamageStatus.assessed &&
         assessed.repairCostEstimate == 120 &&
         (assessed.customerLiability ?? 0) > 0,
@@ -569,7 +569,7 @@ Future<void> _damagesHalf(
     me.damages.dispute(damageId, reason: 'Not charged yet'),
   );
   _check(
-    'DMG-02 an ASSESSED damage cannot be disputed either',
+    'an ASSESSED damage cannot be disputed either',
     notYet is DamageDisputeRejectedFailure,
     '$notYet',
   );
@@ -585,21 +585,21 @@ Future<void> _damagesHalf(
   );
   final chargedDamage = await me.damages.damage(damageId);
   _check(
-    'DMG-02 the damage is now CHARGED and can be disputed',
+    'the damage is now CHARGED and can be disputed',
     chargedDamage.status == DamageStatus.charged &&
         canDisputeDamage(chargedDamage.status),
     '${chargedDamage.status}',
   );
 
   _check(
-    'DMG-03 the damage carries both photos in upload order',
+    'the damage carries both photos in upload order',
     chargedDamage.photos.length == 2 &&
         chargedDamage.photos.first.fileName == 'front.png',
     '${chargedDamage.photos.length} photo(s)',
   );
   final first = chargedDamage.photos.first;
   _check(
-    'DMG-03 D-34 the photo URL is a relative /api/v1/files/damage-photos/ path',
+    'the photo URL is a relative /api/v1/files/damage-photos/ path',
     first.url.startsWith('/api/v1/files/damage-photos/'),
     first.url,
   );
@@ -609,13 +609,13 @@ Future<void> _damagesHalf(
   );
   final endpointUrl = (viaEndpoint.data ?? '').trim().replaceAll('"', '');
   _check(
-    'DMG-03 GET /damages/photos/{id}/url returns the same URL as the report',
+    'GET /damages/photos/{id}/url returns the same URL as the report',
     endpointUrl == first.url,
     endpointUrl,
   );
   final loaded = await me.images.load(first.url);
   _check(
-    'DMG-03 D-34 the photo loads with the bearer and is the uploaded PNG',
+    'the photo loads with the bearer and is the uploaded PNG',
     _isPng(loaded) && _same(loaded, photo),
     '${loaded.length} bytes',
   );
@@ -654,10 +654,10 @@ Future<void> _damagesHalf(
     reason: '  The scratch was already there at pickup.  ',
     comments: 'See the pickup photos.',
   );
-  _check('DMG-02 POST /damages/{id}/dispute answers 201', true);
+  _check('POST /damages/{id}/dispute answers 201', true);
   final disputed = await me.damages.damage(damageId);
   _check(
-    'DMG-02 the re-read shows DISPUTED with the reason, comments and date',
+    'the re-read shows DISPUTED with the reason, comments and date',
     disputed.status == DamageStatus.disputed &&
         disputed.disputeReason == 'The scratch was already there at pickup.' &&
         disputed.disputeComments == 'See the pickup photos.' &&
@@ -670,7 +670,7 @@ Future<void> _damagesHalf(
     me.damages.dispute(damageId, reason: 'Second try'),
   );
   _check(
-    'DMG-02 D-33 a second dispute is refused with the DISPUTED message',
+    'a second dispute is refused with the DISPUTED message',
     again is DamageDisputeRejectedFailure &&
         (again.message ?? '').contains('DISPUTED'),
     again is DamageDisputeRejectedFailure ? '${again.message}' : '$again',
@@ -686,7 +686,7 @@ Future<void> _damagesHalf(
   );
   final resolved = await me.damages.damage(damageId);
   _check(
-    'DMG-01 a RESOLVED damage carries the final liability, refund and notes',
+    'a RESOLVED damage carries the final liability, refund and notes',
     resolved.status == DamageStatus.resolved &&
         resolved.resolutionNotes == 'Partly accepted (smoke).' &&
         resolved.resolvedAt != null &&

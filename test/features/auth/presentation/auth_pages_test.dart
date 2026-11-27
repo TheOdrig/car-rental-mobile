@@ -63,9 +63,7 @@ void main() {
       );
     }
 
-    testWidgets('AUT-01 default state renders the approved copy', (
-      tester,
-    ) async {
+    testWidgets('default state renders the copy', (tester) async {
       await pumpLogin(tester, const LoginState());
 
       expect(find.text(AuthCopy.loginTitle), findsOneWidget);
@@ -81,9 +79,7 @@ void main() {
       expect(find.text(AuthCopy.loginSubmitting), findsOneWidget);
     });
 
-    testWidgets('invalid credentials renders the approved banner', (
-      tester,
-    ) async {
+    testWidgets('invalid credentials renders the banner', (tester) async {
       await pumpLogin(
         tester,
         const LoginState(phase: LoginPhase.invalidCredentials),
@@ -165,9 +161,7 @@ void main() {
       );
     }
 
-    testWidgets('AUT-05 default state renders the approved copy', (
-      tester,
-    ) async {
+    testWidgets('default state renders the copy', (tester) async {
       await pumpRegister(tester, const RegisterState());
 
       expect(find.text(AuthCopy.registerTitle), findsOneWidget);
@@ -189,7 +183,7 @@ void main() {
       expect(find.text('Password is too weak'), findsOneWidget);
     });
 
-    testWidgets('conflict renders the approved banner', (tester) async {
+    testWidgets('conflict renders the banner', (tester) async {
       await pumpRegister(
         tester,
         const RegisterState(phase: RegisterPhase.conflict),
@@ -198,7 +192,7 @@ void main() {
       expect(find.text(AuthCopy.userAlreadyExists), findsOneWidget);
     });
 
-    testWidgets('failure renders the approved banner', (tester) async {
+    testWidgets('failure renders the banner', (tester) async {
       await pumpRegister(
         tester,
         const RegisterState(phase: RegisterPhase.failure),
@@ -259,36 +253,34 @@ void main() {
       );
     }
 
-    testWidgets(
-      'AUT-08 default state shows the form without the browser note',
-      (tester) async {
-        await pumpForgot(tester, const ForgotPasswordState());
+    testWidgets('default state shows the form without the browser note', (
+      tester,
+    ) async {
+      await pumpForgot(tester, const ForgotPasswordState());
 
-        expect(find.text(AuthCopy.forgotTitle), findsOneWidget);
-        expect(find.text(AuthCopy.sendResetLink), findsOneWidget);
-        expect(find.text(AuthProposedCopy.resetInBrowserNote), findsNothing);
-      },
-    );
+      expect(find.text(AuthCopy.forgotTitle), findsOneWidget);
+      expect(find.text(AuthCopy.sendResetLink), findsOneWidget);
+      expect(find.text(AuthProposedCopy.resetInBrowserNote), findsNothing);
+    });
 
-    testWidgets(
-      'AUT-08 sent state shows the confirmation and the browser note',
-      (tester) async {
-        await pumpForgot(
-          tester,
-          const ForgotPasswordState(
-            phase: ForgotPasswordPhase.sent,
-            sentTo: 'jane@example.com',
-          ),
-        );
+    testWidgets('sent state shows the confirmation and the browser note', (
+      tester,
+    ) async {
+      await pumpForgot(
+        tester,
+        const ForgotPasswordState(
+          phase: ForgotPasswordPhase.sent,
+          sentTo: 'jane@example.com',
+        ),
+      );
 
-        expect(find.text(AuthCopy.checkYourEmail), findsOneWidget);
-        expect(find.textContaining('jane@example.com'), findsOneWidget);
-        expect(find.text(AuthCopy.sendAnotherLink), findsOneWidget);
-        expect(find.text(AuthProposedCopy.resetInBrowserNote), findsOneWidget);
-      },
-    );
+      expect(find.text(AuthCopy.checkYourEmail), findsOneWidget);
+      expect(find.textContaining('jane@example.com'), findsOneWidget);
+      expect(find.text(AuthCopy.sendAnotherLink), findsOneWidget);
+      expect(find.text(AuthProposedCopy.resetInBrowserNote), findsOneWidget);
+    });
 
-    testWidgets('rate limited renders the approved message', (tester) async {
+    testWidgets('rate limited renders the message', (tester) async {
       await pumpForgot(
         tester,
         const ForgotPasswordState(
@@ -303,7 +295,7 @@ void main() {
       );
     });
 
-    testWidgets('invalid email renders the approved message', (tester) async {
+    testWidgets('invalid email renders the message', (tester) async {
       await pumpForgot(
         tester,
         const ForgotPasswordState(emailIssue: FieldIssue.invalidEmail()),
@@ -312,7 +304,7 @@ void main() {
       expect(find.text(AuthCopy.emailInvalid), findsOneWidget);
     });
 
-    testWidgets('failure renders the approved banner', (tester) async {
+    testWidgets('failure renders the banner', (tester) async {
       await pumpForgot(
         tester,
         const ForgotPasswordState(phase: ForgotPasswordPhase.failure),

@@ -106,8 +106,8 @@ void main() {
 
   final payLabel = PaymentsCopy.pay(formatMoney(356, 'USD'));
 
-  group('pay page (F-07)', () {
-    testWidgets('PAY-01 default shows the amount, pay by and the demo notice', (
+  group('pay page', () {
+    testWidgets('default shows the amount, pay by and the demo notice', (
       tester,
     ) async {
       await pump(tester);
@@ -136,7 +136,7 @@ void main() {
       expect(cubit.state.step, PayStep.ready);
     });
 
-    testWidgets('PAY-02 Pay opens the sheet, processing then authorized', (
+    testWidgets('Pay opens the sheet, processing then authorized', (
       tester,
     ) async {
       final status = Completer<PaymentSummary>();
@@ -161,7 +161,7 @@ void main() {
       expect(viewRental, 1);
     });
 
-    testWidgets('D-23 PAY-05 the dev stub answer is authorized with no sheet', (
+    testWidgets('the dev stub answer is authorized with no sheet', (
       tester,
     ) async {
       payments.onIntent = (_) async =>
@@ -228,27 +228,26 @@ void main() {
       expect(find.text(PaymentsCopy.sheetFallback), findsOneWidget);
     });
 
-    testWidgets(
-      'PAY-03 a FAILED status shows the reason and Try again re-reads',
-      (tester) async {
-        await pump(tester);
-        payments.onPayment = (_) async => summaryOf(
-          RentalPaymentStatus.failed,
-          failureReason: 'Insufficient funds.',
-        );
-        await tester.tap(find.text(payLabel));
-        await tester.pumpAndSettle();
-        expect(find.text(PaymentsCopy.failedTitle), findsOneWidget);
-        expect(find.text('Insufficient funds.'), findsOneWidget);
+    testWidgets('a FAILED status shows the reason and Try again re-reads', (
+      tester,
+    ) async {
+      await pump(tester);
+      payments.onPayment = (_) async => summaryOf(
+        RentalPaymentStatus.failed,
+        failureReason: 'Insufficient funds.',
+      );
+      await tester.tap(find.text(payLabel));
+      await tester.pumpAndSettle();
+      expect(find.text(PaymentsCopy.failedTitle), findsOneWidget);
+      expect(find.text('Insufficient funds.'), findsOneWidget);
 
-        final reads = payments.paymentCalls;
-        await tapText(tester, PaymentsCopy.tryAgain);
+      final reads = payments.paymentCalls;
+      await tapText(tester, PaymentsCopy.tryAgain);
 
-        expect(payments.paymentCalls, reads + 1);
-        expect(payments.intentCalls, 2);
-        expect(find.text(payLabel), findsOneWidget);
-      },
-    );
+      expect(payments.paymentCalls, reads + 1);
+      expect(payments.intentCalls, 2);
+      expect(find.text(payLabel), findsOneWidget);
+    });
 
     testWidgets('a cancelled earlier attempt offers Pay again', (tester) async {
       payments.onIntent = (_) async =>
@@ -327,7 +326,7 @@ void main() {
     });
   });
 
-  group('blocked states (PAY-06)', () {
+  group('blocked states', () {
     final cases = <String, (Future<PaymentIntent> Function(), List<String>)>{
       'window not open': (
         () => paymentFailure(
@@ -390,7 +389,7 @@ void main() {
       });
     });
 
-    testWidgets('D-24 a 409 on a cancelled rental shows Rental Cancelled', (
+    testWidgets('a 409 on a cancelled rental shows Rental Cancelled', (
       tester,
     ) async {
       payments.onIntent = (_) => paymentFailure(const PaymentConflictFailure());

@@ -58,7 +58,7 @@ void main() {
     changes.stream.listen(broadcast.add);
   });
 
-  group('PRF-01 ProfileEditCubit load', () {
+  group('ProfileEditCubit load', () {
     test('loads the profile and shares it with the account', () async {
       final c = await loaded();
       await Future<void>.delayed(Duration.zero);
@@ -95,7 +95,7 @@ void main() {
     });
   });
 
-  group('PRF-01 ProfileEditCubit save', () {
+  group('ProfileEditCubit save', () {
     test('a valid save sends the form and replaces the profile', () async {
       final saved = _profile.withAvatar(_profile.avatarUrl);
       repo.onUpdate = (_) async => saved;
@@ -171,8 +171,8 @@ void main() {
     });
   });
 
-  group('PRF-03 ProfileEditCubit avatar', () {
-    test('D-27 a wrong type is refused on the device', () async {
+  group('ProfileEditCubit avatar', () {
+    test('a wrong type is refused on the device', () async {
       picker.onPick = () async => _picked(mime: 'image/heic');
       final c = await loaded();
 
@@ -183,7 +183,7 @@ void main() {
       expect(c.state.avatar, AvatarActivity.none);
     });
 
-    test('D-27 5 MB is allowed and one byte more is refused', () async {
+    test('5 MB is allowed and one byte more is refused', () async {
       repo.onUpload = (_) async => '/api/v1/files/avatars/new.png';
       final c = await loaded();
 
@@ -313,7 +313,7 @@ void main() {
     });
   });
 
-  group('PRF-02 ChangePasswordCubit', () {
+  group('ChangePasswordCubit', () {
     late int signOuts;
     var epoch = 0;
 
@@ -330,21 +330,18 @@ void main() {
       epoch = 0;
     });
 
-    test(
-      'D-28 a mismatch is blocked on the device and nothing is sent',
-      () async {
-        final c = password();
+    test('a mismatch is blocked on the device and nothing is sent', () async {
+      final c = password();
 
-        await c.submit(
-          current: 'old-secret-1',
-          next: 'new-secret-22',
-          confirm: 'x',
-        );
+      await c.submit(
+        current: 'old-secret-1',
+        next: 'new-secret-22',
+        confirm: 'x',
+      );
 
-        expect(repo.passwords, isEmpty);
-        expect(c.state.issues.confirm, PasswordIssue.mismatch);
-      },
-    );
+      expect(repo.passwords, isEmpty);
+      expect(c.state.issues.confirm, PasswordIssue.mismatch);
+    });
 
     test('short, missing and over-long values are blocked', () async {
       final c = password();
@@ -360,7 +357,7 @@ void main() {
       expect(repo.passwords, isEmpty);
     });
 
-    test('D-29 a success shows the message, then signs out once', () async {
+    test('a success shows the message, then signs out once', () async {
       final c = password(hold: const Duration(milliseconds: 20));
 
       final run = c.submit(
@@ -385,25 +382,22 @@ void main() {
       expect(repo.passwords, hasLength(1));
     });
 
-    test(
-      'D-29 a session that changed during the hold is not signed out',
-      () async {
-        final c = password(hold: const Duration(milliseconds: 20));
+    test('a session that changed during the hold is not signed out', () async {
+      final c = password(hold: const Duration(milliseconds: 20));
 
-        final run = c.submit(
-          current: 'old-secret-1',
-          next: 'new-secret-22',
-          confirm: 'new-secret-22',
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-        epoch++;
-        await run;
+      final run = c.submit(
+        current: 'old-secret-1',
+        next: 'new-secret-22',
+        confirm: 'new-secret-22',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      epoch++;
+      await run;
 
-        expect(signOuts, 0);
-      },
-    );
+      expect(signOuts, 0);
+    });
 
-    test('D-29 a closed cubit still signs out an unchanged session', () async {
+    test('a closed cubit still signs out an unchanged session', () async {
       final c = password(hold: const Duration(milliseconds: 20));
 
       final run = c.submit(

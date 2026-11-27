@@ -82,7 +82,7 @@ Future<Object?> _errorOf(Future<Object?> call) async {
 }
 
 void main() {
-  group('D-34 DioSecureImageLoader', () {
+  group('DioSecureImageLoader', () {
     test('a relative files URL is fetched with the bearer token', () async {
       final h = _Harness(authorizedHandler: (_) async => _image(200));
 
@@ -159,27 +159,24 @@ void main() {
       );
     });
 
-    test(
-      'AUT-03 a 401 refreshes once and retries once without looping',
-      () async {
-        var served = 0;
-        final h = _Harness(
-          authorizedHandler: (options) async {
-            served++;
-            return options.headers['Authorization'] == 'Bearer a2'
-                ? _image(200)
-                : problemBody(401, 'AUTHENTICATION_FAILED');
-          },
-          refresher: _Refresher((_) async => tokensOf('a2', 'r2')),
-        );
+    test('a 401 refreshes once and retries once without looping', () async {
+      var served = 0;
+      final h = _Harness(
+        authorizedHandler: (options) async {
+          served++;
+          return options.headers['Authorization'] == 'Bearer a2'
+              ? _image(200)
+              : problemBody(401, 'AUTHENTICATION_FAILED');
+        },
+        refresher: _Refresher((_) async => tokensOf('a2', 'r2')),
+      );
 
-        final bytes = await h.loader.load('/api/v1/files/avatars/abc.png');
+      final bytes = await h.loader.load('/api/v1/files/avatars/abc.png');
 
-        expect(bytes, [1, 2, 3, 4]);
-        expect(h.refresher.calls, 1);
-        expect(served, 2);
-      },
-    );
+      expect(bytes, [1, 2, 3, 4]);
+      expect(h.refresher.calls, 1);
+      expect(served, 2);
+    });
 
     test(
       'a 401 after the retry fails the image without a third request',

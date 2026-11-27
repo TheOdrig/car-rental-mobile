@@ -70,7 +70,7 @@ FilledButton _saveButton(WidgetTester tester) =>
 void main() {
   defineStateRenderTests(profileEditScreen, _expected);
 
-  group('PRF-01 form states at full height', () {
+  group('form states at full height', () {
     final formTexts = <String, List<String>>{
       'default': [
         ProfileCopy.personalInformation,
@@ -103,7 +103,7 @@ void main() {
     });
   });
 
-  group('PRF-01 form', () {
+  group('form', () {
     testWidgets('Save is disabled until a field changes', (tester) async {
       await pumpPhoneWidget(
         tester,
@@ -274,7 +274,7 @@ void main() {
     });
   });
 
-  group('PRF-03 avatar', () {
+  group('avatar', () {
     testWidgets('the camera button asks for a photo, Remove Photo removes', (
       tester,
     ) async {

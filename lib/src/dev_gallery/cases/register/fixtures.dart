@@ -28,7 +28,7 @@ Widget _screen(RegisterViewState state, {RegisterFormData? initial}) {
 final registerScreen = GalleryScreen(
   id: 'register',
   title: 'Register',
-  decisionRefs: const ['F-02', 'AUT-05', 'D-02', 'D-03'],
+  area: 'Auth',
   states: [
     GalleryState(
       id: 'default',
@@ -134,15 +134,13 @@ final registerScreen = GalleryScreen(
     ElementGroup(
       name: 'Layout, spacing, two-column name row, scrolling',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
-  status: 'implemented',
-  slice: 'S2',
   notRendered: const [
     'Confirm password and terms checkbox (web only; not part of the API '
         'request and not decided for mobile)',
     'Password strength indicator (web only; not decided for mobile)',
-    'Social sign-in buttons and divider (AUT-07 and F-10 are open)',
+    'Social sign-in buttons and divider (not built)',
   ],
 );

@@ -87,9 +87,7 @@ void main() {
       );
     }
 
-    testWidgets('CAT-01 shows the loading state and then the cars', (
-      tester,
-    ) async {
+    testWidgets('shows the loading state and then the cars', (tester) async {
       final gate = Completer<CarPage>();
       repository.onSearch = (_) => gate.future;
       await pumpList(tester);
@@ -142,7 +140,7 @@ void main() {
       expect(repository.searches.single.searchTerm, 'civic');
     });
 
-    testWidgets('CAT-02 applying filters from the sheet filters the list', (
+    testWidgets('applying filters from the sheet filters the list', (
       tester,
     ) async {
       await pumpList(tester);
@@ -196,7 +194,7 @@ void main() {
       expect(find.text(CatalogCopy.optionsFailed), findsWidgets);
     });
 
-    testWidgets('CAT-02 a failed options load is retried on the next open', (
+    testWidgets('a failed options load is retried on the next open', (
       tester,
     ) async {
       repository.onFilterOptions = () => networkDown();
@@ -233,9 +231,7 @@ void main() {
       expect(find.text(CatalogCopy.sortPriceAsc), findsOneWidget);
     });
 
-    testWidgets('CAT-07 scrolling to the end loads the next page', (
-      tester,
-    ) async {
+    testWidgets('scrolling to the end loads the next page', (tester) async {
       repository.onSearch = (query) async => query.page == 0
           ? pageOf(
               [for (var i = 1; i <= 12; i++) carNumber(i)],
@@ -385,9 +381,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('CAT-03 CAT-04 renders the guest state from the API data', (
-      tester,
-    ) async {
+    testWidgets('renders the guest state from the API data', (tester) async {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
@@ -434,7 +428,7 @@ void main() {
       expect(find.text('Toyota Corolla'), findsOneWidget);
     });
 
-    testWidgets('CAT-05 picking dates shows the price preview for a guest', (
+    testWidgets('picking dates shows the price preview for a guest', (
       tester,
     ) async {
       await pumpDetail(tester);
@@ -472,7 +466,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('CAT-04 booked days cannot end a range', (tester) async {
+    testWidgets('booked days cannot end a range', (tester) async {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 

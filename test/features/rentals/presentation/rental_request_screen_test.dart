@@ -134,7 +134,7 @@ void main() {
     }
   });
 
-  group('RNT-01 submit rules', () {
+  group('submit rules', () {
     for (final state in rentalRequestScreen.states.where(
       (s) => const [
         'default',

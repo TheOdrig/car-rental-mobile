@@ -52,7 +52,7 @@ Future<PaymentFailure> _failureOf(Future<Object?> call) async {
 }
 
 void main() {
-  group('createPaymentIntent (PAY-01)', () {
+  group('createPaymentIntent', () {
     test(
       'posts to the rental payment-intent path and parses the result',
       () async {
@@ -76,7 +76,7 @@ void main() {
       },
     );
 
-    test('PAY-05 the dev stub answer is secured with an empty key', () async {
+    test('the dev stub answer is secured with an empty key', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(
           200,
@@ -234,7 +234,7 @@ void main() {
     );
   });
 
-  group('getPayment (PAY-03)', () {
+  group('getPayment', () {
     test('reads the summary with a refund and a failure reason', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(

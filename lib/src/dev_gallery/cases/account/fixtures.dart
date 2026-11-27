@@ -31,8 +31,7 @@ Widget accountShell(ProfileDetails profile) {
 final accountScreen = GalleryScreen(
   id: 'account',
   title: 'Account (signed in)',
-  slice: 'S6',
-  decisionRefs: const ['F-08', 'F-09', 'PRF-01', 'DMG-01', 'D-10', 'D-21'],
+  area: 'Profile',
   states: [
     GalleryState(
       id: 'default',
@@ -40,7 +39,7 @@ final accountScreen = GalleryScreen(
       api:
           'GET /api/v1/users/me/profile returned UserDto (id, username, '
           'email, firstName, lastName, avatarUrl). The guest prompt for the '
-          'same tab is the car-list state Account tab, guest (D-10)',
+          'same tab is the car-list state Account tab, guest',
       builder: (_) => accountShell(fixtureProfile),
     ),
     GalleryState(
@@ -97,19 +96,19 @@ final accountScreen = GalleryScreen(
           'and that it replaces the placeholder',
       provenance: Provenance.verified,
       source:
-          'Slice S6 brief: F-08 and F-09 entry points; D-10 (Account tab) and '
-          'D-21 (account data lives on the Account tab)',
+          'car-rental-web settings layout; account data lives on the Account tab, '
+          'not on the rental detail',
     ),
     ElementGroup(
       name: 'Layout: header card, one grouped list of entries, Log out below',
       provenance: Provenance.proposed,
-      source: 'Presentation detail not fixed by a decision',
+      source: 'Presentation detail with no web equivalent',
     ),
   ],
   notRendered: const [
     'Payment Methods entry: the web has a Payment Methods settings page '
-        'that only explains how cards are handled; whether the Account tab '
-        'has it is open decision O-17',
+        'that only explains how cards are handled; the app has no '
+        'Payment Methods entry because the API has no saved-card endpoints',
     'Settings title and description of the web layout ("Settings", "Manage '
         'your account settings and preferences"): the tab itself is the '
         'settings area',

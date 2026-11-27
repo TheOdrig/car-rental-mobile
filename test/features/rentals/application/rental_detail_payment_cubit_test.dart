@@ -48,7 +48,7 @@ void main() {
     clock: () => rentalFixtureToday,
   );
 
-  group('payment on the detail (PAY-03)', () {
+  group('payment on the detail', () {
     test('a Requested rental reads no payment', () async {
       repository.onRental = (_) async => rentalRequested;
       final cubit = build();
@@ -118,7 +118,7 @@ void main() {
       },
     );
 
-    test('RNT-05 a change from the pay screen refreshes the detail', () async {
+    test('a change from the pay screen refreshes the detail', () async {
       repository.onRental = (_) async => rentalPayUnpaid;
       payments.onPayment = (_) async => summaryOf(RentalPaymentStatus.pending);
       final cubit = build();
@@ -136,7 +136,7 @@ void main() {
     });
   });
 
-  group('Confirmed cancel (D-18 D-25 PAY-07)', () {
+  group('Confirmed cancel', () {
     Future<RentalDetailCubit> loaded(
       Rental rental,
       RentalPaymentStatus? status,
@@ -244,7 +244,7 @@ void main() {
       await cubit.close();
     });
 
-    test('D-25 a 402 PAYMENT_FAILED keeps the dialog and the rental', () async {
+    test('a 402 PAYMENT_FAILED keeps the dialog and the rental', () async {
       final cubit = await loaded(
         rentalPayAuthorized,
         RentalPaymentStatus.authorized,

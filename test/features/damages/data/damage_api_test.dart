@@ -86,36 +86,33 @@ DioException _dioError(
 }) => DioException(requestOptions: options, type: type, error: error);
 
 void main() {
-  group('DMG-01 damage list', () {
-    test(
-      'D-32 loads every page at size 100 sorted by reportedAt desc',
-      () async {
-        final adapter = FakeAdapter((options) async {
-          final page = options.queryParameters['page'] as int;
-          return jsonBody(
-            200,
-            page == 0
-                ? pageJson([damageJson(1), damageJson(2)], totalPages: 2)
-                : pageJson(
-                    [damageJson(2), damageJson(3)],
-                    page: 1,
-                    totalPages: 2,
-                  ),
-          );
-        });
+  group('damage list', () {
+    test('loads every page at size 100 sorted by reportedAt desc', () async {
+      final adapter = FakeAdapter((options) async {
+        final page = options.queryParameters['page'] as int;
+        return jsonBody(
+          200,
+          page == 0
+              ? pageJson([damageJson(1), damageJson(2)], totalPages: 2)
+              : pageJson(
+                  [damageJson(2), damageJson(3)],
+                  page: 1,
+                  totalPages: 2,
+                ),
+        );
+      });
 
-        final damages = await _api(adapter).myDamages();
+      final damages = await _api(adapter).myDamages();
 
-        expect(damages.map((d) => d.id), [1, 2, 3]);
-        expect(adapter.requests, hasLength(2));
-        for (final request in adapter.requests) {
-          expect(request.path, '/api/v1/damages/me');
-          expect(request.queryParameters['size'], 100);
-          expect(request.queryParameters['sort'], 'reportedAt,desc');
-        }
-        expect(adapter.requests.map((r) => r.queryParameters['page']), [0, 1]);
-      },
-    );
+      expect(damages.map((d) => d.id), [1, 2, 3]);
+      expect(adapter.requests, hasLength(2));
+      for (final request in adapter.requests) {
+        expect(request.path, '/api/v1/damages/me');
+        expect(request.queryParameters['size'], 100);
+        expect(request.queryParameters['sort'], 'reportedAt,desc');
+      }
+      expect(adapter.requests.map((r) => r.queryParameters['page']), [0, 1]);
+    });
 
     test('an empty list is an empty result', () async {
       final adapter = FakeAdapter(
@@ -153,7 +150,7 @@ void main() {
     });
   });
 
-  group('DMG-01 damage detail', () {
+  group('damage detail', () {
     test('parses the report, the car and the photo URLs', () async {
       final adapter = FakeAdapter((_) async => jsonBody(200, damageJson(2201)));
 
@@ -175,7 +172,7 @@ void main() {
       expect(damage.photos.single.fileName, 'front-bumper-1.jpg');
     });
 
-    test('DMG-03 absolute photo URLs are kept as given', () async {
+    test('absolute photo URLs are kept as given', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(
           200,
@@ -286,7 +283,7 @@ void main() {
     });
   });
 
-  group('DMG-02 dispute', () {
+  group('dispute', () {
     test('posts the trimmed reason and comments', () async {
       final adapter = FakeAdapter(
         (_) async => jsonBody(201, {'damageId': 2201, 'status': 'DISPUTED'}),
@@ -311,7 +308,7 @@ void main() {
       expect(adapter.requests.single.data, {'reason': 'Worn'});
     });
 
-    test('D-33 a 400 DAMAGE_DISPUTE_ERROR keeps the API message', () async {
+    test('a 400 DAMAGE_DISPUTE_ERROR keeps the API message', () async {
       final adapter = FakeAdapter(
         (_) async => _problem(
           400,
@@ -350,7 +347,7 @@ void main() {
       },
     );
 
-    test('RNT-01 style: timeouts, 502 and 520 to 524 are uncertain', () async {
+    test('style: timeouts, 502 and 520 to 524 are uncertain', () async {
       for (final type in [
         DioExceptionType.sendTimeout,
         DioExceptionType.receiveTimeout,

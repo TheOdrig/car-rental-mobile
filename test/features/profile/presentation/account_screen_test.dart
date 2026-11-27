@@ -42,7 +42,7 @@ AccountScreen _screen({
 void main() {
   defineStateRenderTests(accountScreen, _expected);
 
-  group('F-08 F-09 entries', () {
+  group('entries', () {
     testWidgets('each entry and Log out call their callback', (tester) async {
       final calls = <String>[];
       await pumpPhoneWidget(
@@ -63,7 +63,7 @@ void main() {
       expect(calls, ['profile', 'security', 'damages', 'logout']);
     });
 
-    testWidgets('no Payment Methods entry is offered (O-17)', (tester) async {
+    testWidgets('no Payment Methods entry is offered', (tester) async {
       await pumpPhoneWidget(tester, Scaffold(body: _screen()));
       expect(find.textContaining('Payment'), findsNothing);
     });

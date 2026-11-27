@@ -18,22 +18,18 @@ class GalleryIndexPage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Preview gallery',
+                  'Screen gallery',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'S6 account, profile, change password, damages list, '
-                  'damage report and damage dispute (F-08, F-09, rules PRF-01 '
-                  'to PRF-03, DMG-01 to DMG-03, decisions D-10, D-21) are '
-                  'proposed and wait for approval, with the open decisions '
-                  'listed below; the S2 auth, S3 catalog, S4 rentals and S5 '
-                  'payment screens are implemented. Screens live '
-                  'in lib/src/features/*/presentation; this gallery is a '
-                  'preview wrapper with fixtures only, no network, no image '
-                  'loading and no Stripe SDK.',
+                  'Every screen state rendered from fixtures, grouped by '
+                  'feature area. Screens live in '
+                  'lib/src/features/*/presentation; this gallery is a '
+                  'wrapper with fixtures only, no network, no image loading '
+                  'and no Stripe SDK.',
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
@@ -49,26 +45,20 @@ class GalleryIndexPage extends StatelessWidget {
                     _ProvenanceBadge(Provenance.verified),
                     Text('used as found in source'),
                     _ProvenanceBadge(Provenance.proposed),
-                    Text('presentation or microcopy not fixed by a decision'),
+                    Text('presentation or microcopy with no web equivalent'),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const _Section(title: 'Decisions behind S3 to S6'),
-                for (final entry in rootDecisions.entries)
-                  ListTile(
-                    dense: true,
-                    title: Text(entry.key),
-                    subtitle: Text(entry.value),
-                  ),
-                const SizedBox(height: 16),
-                for (final screen in galleryScreens) _ScreenCard(screen),
-                const _BlockedCard(blockedResetPassword),
-                const SizedBox(height: 16),
-                const _Section(title: 'Open questions'),
-                for (final question in openQuestions) _QuestionTile(question),
-                const SizedBox(height: 16),
+                for (final area in galleryAreas) ...[
+                  _Section(title: area),
+                  const SizedBox(height: 8),
+                  for (final screen in galleryScreens.where(
+                    (screen) => screen.area == area,
+                  ))
+                    _ScreenCard(screen),
+                ],
                 const _Section(title: 'Notes'),
-                for (final note in previewNotes)
+                for (final note in galleryNotes)
                   ListTile(dense: true, title: Text(note)),
                 const SizedBox(height: 16),
                 const _Section(title: 'Proposed microcopy'),
@@ -158,12 +148,7 @@ class _ScreenCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Slice ${screen.slice}. Status: ${screen.status}. Route: '
-              '#${screen.route}',
-            ),
-            const SizedBox(height: 4),
-            Text('Decisions: ${screen.decisionRefs.join(', ')}'),
+            Text('Route: #${screen.route}'),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -217,65 +202,6 @@ class _ScreenCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _BlockedCard extends StatelessWidget {
-  const _BlockedCard(this.screen);
-
-  final BlockedScreen screen;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${screen.title} (blocked on ${screen.openDecisionId})',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Status: blocked. Not built. Decisions: '
-              '${screen.decisionRefs.join(', ')}',
-            ),
-            const SizedBox(height: 8),
-            Text(screen.question),
-            const SizedBox(height: 8),
-            Text(
-              'Recommended: ${screen.recommended}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuestionTile extends StatelessWidget {
-  const _QuestionTile(this.question);
-
-  final OpenQuestion question;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
-      title: Text('${question.id}: ${question.question}'),
-      subtitle: Text(
-        'Recommended: ${question.recommended} '
-        'Blocks: ${question.blocks.isEmpty ? 'no built screen' : question.blocks.join(', ')}',
       ),
     );
   }

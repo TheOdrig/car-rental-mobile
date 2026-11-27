@@ -56,7 +56,7 @@ FilledButton _button(WidgetTester tester) =>
 void main() {
   defineStateRenderTests(changePasswordScreen, _expected);
 
-  group('PRF-02 form', () {
+  group('form', () {
     testWidgets('the button is disabled until a field has text', (
       tester,
     ) async {
