@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:car_rental_mobile/src/dev_gallery/payment_fixture_data.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/payments/application/pay_rental_cubit.dart';
 import 'package:car_rental_mobile/src/features/payments/domain/payment.dart';
 import 'package:car_rental_mobile/src/features/payments/domain/payment_failure.dart';
@@ -12,6 +11,7 @@ import 'package:car_rental_mobile/src/features/payments/presentation/payments_co
 import 'package:car_rental_mobile/src/features/rentals/application/rentals_changes.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

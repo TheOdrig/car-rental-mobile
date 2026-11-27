@@ -1,5 +1,7 @@
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:flutter/material.dart';
 
 enum RegisterStatus { idle, submitting, conflict, failure }
@@ -120,14 +122,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       subtitle: AuthCopy.registerSubtitle,
       children: [
         if (banner != null) ...[
-          AuthErrorBanner(message: banner, onDismiss: widget.onDismissError),
+          NoticeBanner.error(
+            message: banner,
+            layout: NoticeLayout.bar,
+            onDismiss: widget.onDismissError,
+            dismissLabel: AuthCopy.dismissError,
+          ),
           const SizedBox(height: 20),
         ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: AuthTextField(
+              child: AppTextField(
                 label: AuthCopy.firstNameLabel,
                 controller: _firstName,
                 hint: AuthCopy.firstNamePlaceholder,
@@ -138,7 +145,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: AuthTextField(
+              child: AppTextField(
                 label: AuthCopy.lastNameLabel,
                 controller: _lastName,
                 hint: AuthCopy.lastNamePlaceholder,
@@ -150,7 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ],
         ),
         const SizedBox(height: 20),
-        AuthTextField(
+        AppTextField(
           label: AuthCopy.usernameLabel,
           controller: _username,
           hint: AuthCopy.usernamePlaceholder,
@@ -161,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 20),
-        AuthTextField(
+        AppTextField(
           label: AuthCopy.emailLabel,
           controller: _email,
           hint: AuthCopy.emailPlaceholder,
@@ -173,7 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 20),
-        AuthTextField(
+        AppTextField(
           label: AuthCopy.passwordLabel,
           controller: _password,
           hint: AuthCopy.registerPasswordPlaceholder,

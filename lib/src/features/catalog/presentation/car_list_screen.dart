@@ -3,6 +3,7 @@ import 'package:car_rental_mobile/src/features/catalog/domain/car_sort.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_summary.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:flutter/material.dart';
 
 enum CarListStatus { loading, ready, failure }

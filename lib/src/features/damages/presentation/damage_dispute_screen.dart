@@ -1,7 +1,6 @@
 import 'package:car_rental_mobile/src/features/damages/domain/damage_rules.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damages_copy.dart';
-import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:flutter/material.dart';
 
 enum DamageDisputePhase { idle, submitting, succeeded }
@@ -117,9 +116,7 @@ class _DamageDisputeScreenState extends State<DamageDisputeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (succeeded) ...[
-            const ResultNoteBanner(
-              note: ResultNote.success(DamagesCopy.disputeSubmitted),
-            ),
+            const NoticeBanner.success(message: DamagesCopy.disputeSubmitted),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: widget.onDone,
@@ -127,7 +124,7 @@ class _DamageDisputeScreenState extends State<DamageDisputeScreen> {
             ),
           ] else ...[
             if (state.failureMessage != null) ...[
-              ErrorBanner(
+              NoticeBanner.error(
                 title: DamagesCopy.disputeFailed,
                 message: state.failureMessage!,
               ),

@@ -1,12 +1,13 @@
-import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
 import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_view_state.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -88,7 +89,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         ProfileLoadStatus.failure => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ErrorBanner(
+            NoticeBanner.error(
               title: ProfileCopy.loadErrorTitle,
               message: state.loadErrorMessage ?? ProfileCopy.loadErrorFallback,
             ),
@@ -116,7 +117,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (state.note != null) ...[
-          ResultNoteBanner(note: state.note!),
+          NoticeBanner.forNote(state.note!),
           const SizedBox(height: 16),
         ],
         Container(
@@ -187,7 +188,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         SectionCard(
           title: ProfileCopy.personalInformation,
           children: [
-            AuthTextField(
+            AppTextField(
               label: ProfileCopy.firstNameLabel,
               controller: _firstName,
               errorText: state.firstNameError,
@@ -196,7 +197,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 16),
-            AuthTextField(
+            AppTextField(
               label: ProfileCopy.lastNameLabel,
               controller: _lastName,
               errorText: state.lastNameError,
@@ -207,7 +208,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             const SizedBox(height: 16),
             _EmailField(profile: profile),
             const SizedBox(height: 16),
-            AuthTextField(
+            AppTextField(
               label: ProfileCopy.phoneLabel,
               controller: _phone,
               hint: ProfileCopy.phonePlaceholder,
@@ -281,7 +282,7 @@ class _EmailFieldState extends State<_EmailField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AuthTextField(
+        AppTextField(
           label: ProfileCopy.emailLabel,
           controller: _controller,
           enabled: false,

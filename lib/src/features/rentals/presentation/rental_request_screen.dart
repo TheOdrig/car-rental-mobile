@@ -2,12 +2,14 @@ import 'package:car_rental_mobile/src/features/catalog/domain/car_detail.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/price_preview.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/booking_card.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/car_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
+import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -329,7 +331,7 @@ class _FormBodyState extends State<_FormBody> {
           ),
           const SizedBox(height: 12),
         ] else if (banner != null) ...[
-          ErrorBanner(message: banner),
+          NoticeBanner.error(message: banner),
           const SizedBox(height: 12),
         ],
         FilledButton(

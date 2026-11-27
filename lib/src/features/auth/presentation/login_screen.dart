@@ -1,5 +1,7 @@
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:flutter/material.dart';
 
 enum LoginStatus { idle, submitting, invalidCredentials, rateLimited, failure }
@@ -82,10 +84,15 @@ class _LoginScreenState extends State<LoginScreen> {
       subtitle: AuthCopy.loginSubtitle,
       children: [
         if (banner != null) ...[
-          AuthErrorBanner(message: banner, onDismiss: widget.onDismissError),
+          NoticeBanner.error(
+            message: banner,
+            layout: NoticeLayout.bar,
+            onDismiss: widget.onDismissError,
+            dismissLabel: AuthCopy.dismissError,
+          ),
           const SizedBox(height: 20),
         ],
-        AuthTextField(
+        AppTextField(
           label: AuthCopy.loginUsernameLabel,
           controller: _username,
           hint: AuthCopy.emailPlaceholder,
@@ -97,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 20),
-        AuthTextField(
+        AppTextField(
           label: AuthCopy.passwordLabel,
           controller: _password,
           hint: AuthCopy.loginPasswordPlaceholder,

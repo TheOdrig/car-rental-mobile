@@ -1,7 +1,7 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_filters.dart';
 import 'package:car_rental_mobile/src/features/catalog/domain/car_status.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

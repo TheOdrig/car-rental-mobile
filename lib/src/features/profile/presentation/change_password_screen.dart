@@ -1,9 +1,9 @@
-import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_view_state.dart';
-import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:flutter/material.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
@@ -86,7 +86,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (state.note != null) ...[
-            ResultNoteBanner(note: state.note!),
+            NoticeBanner.forNote(state.note!),
             const SizedBox(height: 16),
           ],
           SectionCard(
@@ -98,7 +98,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              AppTextField(
                 label: ProfileCopy.currentPasswordLabel,
                 controller: _current,
                 errorText: state.currentError,
@@ -110,7 +110,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 textInputAction: TextInputAction.next,
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              AppTextField(
                 label: ProfileCopy.newPasswordLabel,
                 controller: _next,
                 errorText: state.newError,
@@ -126,7 +126,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
-              AuthTextField(
+              AppTextField(
                 label: ProfileCopy.confirmPasswordLabel,
                 controller: _confirm,
                 errorText: state.confirmError,

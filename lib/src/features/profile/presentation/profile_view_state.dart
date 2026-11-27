@@ -1,5 +1,5 @@
 import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
-import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:flutter/foundation.dart';
 
 enum ProfileLoadStatus { loading, ready, failure }

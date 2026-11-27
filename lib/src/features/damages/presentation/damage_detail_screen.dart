@@ -1,13 +1,14 @@
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
 import 'package:car_rental_mobile/src/features/damages/domain/damage_report.dart';
 import 'package:car_rental_mobile/src/features/damages/domain/damage_rules.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damage_list_screen.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damage_widgets.dart';
 import 'package:car_rental_mobile/src/features/damages/presentation/damages_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
+import 'package:car_rental_mobile/src/shared/presentation/status_view.dart';
 import 'package:flutter/material.dart';
 
 enum DamageDetailStatus { loading, ready, notFound, failure }
@@ -71,7 +72,7 @@ class DamageDetailScreen extends StatelessWidget {
         DamageDetailStatus.failure => ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ErrorBanner(
+            NoticeBanner.error(
               title: DamagesCopy.detailErrorTitle,
               message: DamagesCopy.detailErrorMessage,
             ),

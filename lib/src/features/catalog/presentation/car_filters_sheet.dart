@@ -1,6 +1,6 @@
 import 'package:car_rental_mobile/src/features/catalog/domain/car_filters.dart';
 import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_copy.dart';
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:flutter/material.dart';
 
 enum FilterOptionsStatus { loading, ready, failure }

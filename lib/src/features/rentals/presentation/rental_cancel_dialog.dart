@@ -1,9 +1,10 @@
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_payment_copy.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -144,7 +145,7 @@ class CancelRentalDialog extends StatelessWidget {
                 if (state.phase == CancelDialogPhase.failed &&
                     state.errorMessage != null) ...[
                   const SizedBox(height: 16),
-                  ErrorBanner(
+                  NoticeBanner.error(
                     title: RentalsCopy.cancelFailedTitle,
                     message: state.errorMessage!,
                   ),

@@ -4,6 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _allowed = <String>{};
 
+const _crossFeaturePresentation = <String>{
+  'src/features/profile/presentation/secure_image.dart',
+  'src/features/profile/presentation/secure_image_view.dart',
+  'src/features/catalog/presentation/booking_card.dart',
+  'src/features/rentals/presentation/rentals_copy.dart',
+  'src/features/catalog/presentation/catalog_copy.dart',
+};
+
 const _flutterUi = [
   'package:flutter/material.dart',
   'package:flutter/widgets.dart',
@@ -25,6 +33,15 @@ List<String> importViolations(String from, String import) {
         targetFeature != fromFeature &&
         _layer(target) == 'data') {
       found.add("feature imports another feature's data");
+    }
+  }
+  if (fromFeature != null && target != null) {
+    final targetFeature = _feature(target);
+    if (targetFeature != null &&
+        targetFeature != fromFeature &&
+        _layer(target) == 'presentation' &&
+        !_crossFeaturePresentation.contains(target)) {
+      found.add("feature imports another feature's presentation");
     }
   }
   if (_layer(from) == 'domain') {
@@ -98,6 +115,10 @@ void main() {
         'src/features/home/application/cubit.dart',
         '../../cars/data/dio_cars_repository.dart',
       ),
+      "feature imports another feature's presentation": (
+        'src/features/home/presentation/page.dart',
+        '../../cars/presentation/car_card.dart',
+      ),
       'domain imports Flutter UI': (
         'src/features/home/domain/model.dart',
         'package:flutter/material.dart',
@@ -169,6 +190,17 @@ void main() {
           reason: from,
         );
       }
+    });
+
+    test('the cross-feature presentation allow-list is explicit and small', () {
+      expect(_crossFeaturePresentation.length, lessThanOrEqualTo(5));
+      expect(
+        importViolations(
+          'src/features/damages/presentation/a.dart',
+          'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart',
+        ),
+        isEmpty,
+      );
     });
 
     test("a feature may use its own data and another feature's domain", () {

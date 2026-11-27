@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:car_rental_mobile/src/features/rentals/application/rental_detail_cubit.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/refresh_on_resume.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_cancel_dialog.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_screen.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_view_mappers.dart';
+import 'package:car_rental_mobile/src/shared/presentation/refresh_on_resume.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

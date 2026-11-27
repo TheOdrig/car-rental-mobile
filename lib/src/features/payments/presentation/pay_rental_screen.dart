@@ -1,9 +1,8 @@
-import 'package:car_rental_mobile/src/features/catalog/presentation/catalog_format.dart';
 import 'package:car_rental_mobile/src/features/payments/presentation/pay_rental_view_state.dart';
 import 'package:car_rental_mobile/src/features/payments/presentation/payments_copy.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_widgets.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
+import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 

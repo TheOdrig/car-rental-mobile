@@ -1,5 +1,7 @@
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
+import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -85,10 +87,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           )
         else ...[
           if (banner != null) ...[
-            AuthErrorBanner(message: banner, onDismiss: widget.onDismissError),
+            NoticeBanner.error(
+              message: banner,
+              layout: NoticeLayout.bar,
+              onDismiss: widget.onDismissError,
+              dismissLabel: AuthCopy.dismissError,
+            ),
             const SizedBox(height: 20),
           ],
-          AuthTextField(
+          AppTextField(
             label: AuthCopy.emailLabel,
             controller: _email,
             hint: AuthCopy.emailPlaceholder,

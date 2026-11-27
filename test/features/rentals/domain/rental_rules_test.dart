@@ -4,8 +4,8 @@ import 'package:car_rental_mobile/src/features/rentals/domain/rental.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_draft.dart';
 import 'package:car_rental_mobile/src/features/rentals/domain/rental_rules.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rental_detail_screen.dart';
-import 'package:car_rental_mobile/src/features/rentals/presentation/rental_format.dart';
 import 'package:car_rental_mobile/src/features/rentals/presentation/rentals_copy.dart';
+import 'package:car_rental_mobile/src/shared/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/phone_harness.dart';
