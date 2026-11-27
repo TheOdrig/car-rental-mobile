@@ -37,7 +37,7 @@ class RentalDetailPage extends StatelessWidget {
         builder: (context, state) {
           final waiting = state.rental?.status.waitsOnAdmin ?? false;
           return PeriodicRefresh(
-            active: waiting,
+            active: waiting && state.cancel == null,
             onTick: () => unawaited(cubit.refresh()),
             child: RentalDetailScreen(
               state: RentalDetailViewState(

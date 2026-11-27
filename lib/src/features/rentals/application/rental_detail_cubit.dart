@@ -85,7 +85,7 @@ class RentalDetailCubit extends Cubit<RentalDetailState> {
         state.cancel?.step == RentalCancelStep.cancelling) {
       return;
     }
-    await _fetch(silent: true);
+    await _fetch(silent: true, pinCancel: true);
   }
 
   void requestCancel() {
@@ -217,7 +217,11 @@ class RentalDetailCubit extends Cubit<RentalDetailState> {
     }
   }
 
-  Future<void> _fetch({required bool silent, bool keepCancel = false}) async {
+  Future<void> _fetch({
+    required bool silent,
+    bool keepCancel = false,
+    bool pinCancel = false,
+  }) async {
     final token = ++_token;
     try {
       final rental = await _repository.rental(rentalId);
@@ -228,7 +232,9 @@ class RentalDetailCubit extends Cubit<RentalDetailState> {
         RentalDetailState(
           phase: RentalDetailPhase.ready,
           rental: rental,
-          cancel: keepCancel && state.cancel?.rental.status == rental.status
+          cancel: pinCancel
+              ? state.cancel
+              : keepCancel && state.cancel?.rental.status == rental.status
               ? state.cancel
               : null,
           paymentPhase: !hasPayment

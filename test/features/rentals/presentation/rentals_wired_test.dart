@@ -683,6 +683,95 @@ void main() {
       expect(rentals.rentalCalls, 2);
     });
 
+    group('D-41 quiet refresh leaves an open cancel dialog alone', () {
+      Future<void> advance(WidgetTester tester) async {
+        await tester.pump(const Duration(seconds: 31));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> openDialog(WidgetTester tester) async {
+        await tester.tap(find.text(RentalsCopy.cancelAction));
+        await tester.pumpAndSettle();
+        expect(find.text(RentalsCopy.cancelDetailTitle), findsNWidgets(2));
+      }
+
+      testWidgets('confirm step survives the 30 s tick and a resume', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalRequested;
+        await pumpDetail(tester);
+        await openDialog(tester);
+        final calls = rentals.rentalCalls;
+
+        await advance(tester);
+        _backgroundAndResume(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text(RentalsCopy.cancelDetailTitle), findsNWidgets(2));
+        expect(rentals.cancels, isEmpty);
+        expect(rentals.rentalCalls, calls + 1);
+      });
+
+      testWidgets('failed step survives the 30 s tick', (tester) async {
+        rentals.onRental = (_) async => rentalRequested;
+        rentals.onCancel = (_) => rentalFailure(const RentalNetworkFailure());
+        await pumpDetail(tester);
+        await openDialog(tester);
+        await tester.tap(
+          find.widgetWithText(FilledButton, RentalsCopy.cancelDetailConfirm),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(RentalsCopy.cancelFailedTitle), findsOneWidget);
+        final calls = rentals.rentalCalls;
+
+        await advance(tester);
+        await advance(tester);
+
+        expect(find.text(RentalsCopy.cancelFailedTitle), findsOneWidget);
+        expect(rentals.rentalCalls, calls);
+      });
+
+      testWidgets('outcome-changed step survives the 30 s tick', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalConfirmedPayable;
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.pending, rentalId: 1041);
+        await pumpDetail(tester);
+        await openDialog(tester);
+        payments.onPayment = (_) async =>
+            summaryOf(RentalPaymentStatus.authorized, rentalId: 1041);
+        await tester.tap(
+          find.widgetWithText(FilledButton, RentalsCopy.cancelDetailConfirm),
+        );
+        await tester.pumpAndSettle();
+        expect(rentals.cancels, isEmpty);
+        expect(find.text(RentalsCopy.cancelDetailTitle), findsNWidgets(2));
+        final calls = rentals.rentalCalls;
+
+        await advance(tester);
+        await advance(tester);
+
+        expect(find.text(RentalsCopy.cancelDetailTitle), findsNWidgets(2));
+        expect(rentals.rentalCalls, calls);
+      });
+
+      testWidgets('the tick resumes after the dialog is dismissed', (
+        tester,
+      ) async {
+        rentals.onRental = (_) async => rentalRequested;
+        await pumpDetail(tester);
+        await openDialog(tester);
+        await tester.tap(find.text(RentalsCopy.keepRental).last);
+        await tester.pumpAndSettle();
+        final calls = rentals.rentalCalls;
+
+        await advance(tester);
+
+        expect(rentals.rentalCalls, calls + 1);
+      });
+    });
+
     group('payment card (F-06, PAY-03)', () {
       testWidgets(
         'an authorized payment shows its status and the PAY-04 note',
