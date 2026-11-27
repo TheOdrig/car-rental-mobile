@@ -6,9 +6,12 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
+val keystoreComplete = keystorePropertiesFile.exists() &&
+    keystoreKeys.all { !keystoreProperties.getProperty(it).isNullOrBlank() }
 
 android {
     namespace = "com.akif.car_rental_mobile"
@@ -29,7 +32,7 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (keystoreComplete) {
             create("release") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
@@ -56,9 +59,9 @@ gradle.taskGraph.whenReady {
             it.name.contains("Release", ignoreCase = true) &&
             listOf("assemble", "bundle", "package", "sign", "validateSigning").any { prefix -> it.name.startsWith(prefix) }
     }
-    if (releaseRequested && !keystorePropertiesFile.exists()) {
+    if (releaseRequested && !keystoreComplete) {
         throw GradleException(
-            "android/key.properties is missing. Release builds are signed with the upload key; " +
+            "android/key.properties is missing or incomplete. Release builds are signed with the upload key; " +
                 "create the keystore and key.properties (storeFile, storePassword, keyAlias, keyPassword). " +
                 "Debug and profile builds do not need it."
         )
