@@ -22,6 +22,7 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.live = false,
     this.liveError,
+    this.minLines,
     super.key,
   });
 
@@ -40,18 +41,20 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final bool live;
   final String? Function(String text)? liveError;
+  final int? minLines;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
 }
 
 class _AppTextFieldState extends State<AppTextField> {
-  late String _text = widget.controller.text;
+  late String _text;
   bool _edited = false;
 
   @override
   void initState() {
     super.initState();
+    _text = widget.controller.text;
     widget.controller.addListener(_onText);
   }
 
@@ -122,11 +125,19 @@ class _AppTextFieldState extends State<AppTextField> {
         Semantics(
           label: widget.label,
           textField: true,
+          multiline: widget.minLines != null,
           child: TextField(
             controller: widget.controller,
             enabled: widget.enabled,
             obscureText: widget.obscure,
-            keyboardType: widget.keyboardType,
+            minLines: widget.minLines,
+            maxLines: widget.minLines == null ? 1 : null,
+            textCapitalization: widget.minLines == null
+                ? TextCapitalization.none
+                : TextCapitalization.sentences,
+            keyboardType: widget.minLines == null
+                ? widget.keyboardType
+                : TextInputType.multiline,
             textInputAction: widget.textInputAction,
             autofillHints: widget.autofillHints,
             onSubmitted: widget.onSubmitted,
@@ -134,6 +145,7 @@ class _AppTextFieldState extends State<AppTextField> {
               hintText: widget.hint,
               errorText: _error,
               errorMaxLines: 3,
+              alignLabelWithHint: widget.minLines != null,
               filled: !widget.enabled,
               fillColor: scheme.surfaceContainerHighest,
               prefixIcon: widget.leadingIcon == null

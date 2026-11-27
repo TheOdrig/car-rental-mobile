@@ -1,4 +1,6 @@
+import 'package:car_rental_mobile/src/features/auth/application/field_issue.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
+import 'package:car_rental_mobile/src/features/auth/presentation/auth_issue_text.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
 import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
@@ -69,7 +71,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _submit() => widget.onSubmit(_email.text);
+  bool _submitted = false;
+
+  void _submit() {
+    setState(() => _submitted = true);
+    widget.onSubmit(_email.text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +107,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             controller: _email,
             hint: AuthCopy.emailPlaceholder,
             errorText: state.emailError,
+            live: _submitted,
+            liveError: (text) =>
+                issueText(validateEmail(text.trim()), IssueField.email),
             enabled: !state.submitting,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
@@ -114,8 +124,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             busy: state.submitting,
             onPressed: _submit,
           ),
-          const SizedBox(height: 16),
-          const _BrowserNote(),
         ],
         const SizedBox(height: 24),
         AuthSwitchPrompt(

@@ -1,4 +1,6 @@
+import 'package:car_rental_mobile/src/features/auth/application/field_issue.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
+import 'package:car_rental_mobile/src/features/auth/presentation/auth_issue_text.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
 import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
@@ -73,6 +75,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   late final TextEditingController _email;
   late final TextEditingController _password;
   bool _obscure = true;
+  bool _submitted = false;
 
   @override
   void initState() {
@@ -101,6 +104,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _submit() {
+    setState(() => _submitted = true);
     widget.onSubmit(
       RegisterFormData(
         username: _username.text,
@@ -162,6 +166,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: _username,
           hint: AuthCopy.usernamePlaceholder,
           errorText: state.usernameError,
+          live: _submitted,
+          liveError: (text) =>
+              issueText(validateUsername(text.trim()), IssueField.username),
           required: true,
           enabled: enabled,
           autofillHints: const [AutofillHints.newUsername],
@@ -173,6 +180,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: _email,
           hint: AuthCopy.emailPlaceholder,
           errorText: state.emailError,
+          live: _submitted,
+          liveError: (text) =>
+              issueText(validateEmail(text.trim()), IssueField.email),
           required: true,
           enabled: enabled,
           keyboardType: TextInputType.emailAddress,
@@ -185,6 +195,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: _password,
           hint: AuthCopy.registerPasswordPlaceholder,
           errorText: state.passwordError,
+          live: _submitted,
+          liveError: (text) =>
+              issueText(validateNewPassword(text), IssueField.password),
           required: true,
           enabled: enabled,
           obscure: _obscure,

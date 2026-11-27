@@ -2,6 +2,7 @@ import 'package:car_rental_mobile/src/features/profile/domain/profile_details.da
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -29,7 +30,7 @@ class AccountScreen extends StatelessWidget {
     final scheme = theme.colorScheme;
     final tokens = theme.extension<AppTokens>()!;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: centeredPadding(context, top: 16, bottom: 24),
       children: [
         Semantics(
           header: true,

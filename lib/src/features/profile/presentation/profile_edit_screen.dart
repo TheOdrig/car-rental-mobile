@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:car_rental_mobile/src/features/profile/domain/profile_details.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_copy.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_validation.dart';
@@ -5,7 +7,10 @@ import 'package:car_rental_mobile/src/features/profile/presentation/profile_view
 import 'package:car_rental_mobile/src/features/profile/presentation/profile_widgets.dart';
 import 'package:car_rental_mobile/src/features/profile/presentation/secure_image.dart';
 import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
+import 'package:car_rental_mobile/src/shared/presentation/confirm_dialog.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
+import 'package:car_rental_mobile/src/shared/presentation/scroll_to_top.dart';
 import 'package:car_rental_mobile/src/shared/presentation/section_card.dart';
 import 'package:car_rental_mobile/src/shared/presentation/skeleton.dart';
 import 'package:car_rental_mobile/src/shared/theme/app_tokens.dart';
@@ -41,6 +46,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   late final TextEditingController _firstName;
   late final TextEditingController _lastName;
   late final TextEditingController _phone;
+  final ScrollController _scroll = ScrollController();
+  bool _submitted = false;
+  bool _discarding = false;
 
   ProfileFormData get _original => widget.state.profile == null
       ? const ProfileFormData()
@@ -67,7 +75,59 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   void _changed() => setState(() {});
 
   @override
+  void didUpdateWidget(ProfileEditScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final note = widget.state.note;
+    if (note == null) return;
+    final before = oldWidget.state.note;
+    final changed =
+        before == null ||
+        before.message != note.message ||
+        before.tone != note.tone;
+    final finished =
+        (oldWidget.state.saving && !widget.state.saving) ||
+        (oldWidget.state.avatarBusyNow && !widget.state.avatarBusyNow);
+    if (changed || finished) scrollToTopAfterBuild(context, _scroll);
+  }
+
+  bool get _dirty =>
+      widget.state.status == ProfileLoadStatus.ready &&
+      widget.state.profile != null &&
+      !_form.sameAs(_original);
+
+  Future<void> _leave() async {
+    if (!_dirty || _discarding) {
+      widget.onBack();
+      return;
+    }
+    final discard = await showConfirmDialog(
+      context,
+      title: ProfileCopy.discardTitle,
+      message: ProfileCopy.discardMessage,
+      cancelLabel: ProfileCopy.discardKeep,
+      confirmLabel: ProfileCopy.discardConfirm,
+    );
+    if (!discard || !mounted) return;
+    setState(() => _discarding = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onBack();
+    });
+  }
+
+  Future<void> _confirmRemove() async {
+    final remove = await showConfirmDialog(
+      context,
+      title: ProfileCopy.removePhotoTitle,
+      message: ProfileCopy.removePhotoMessage,
+      cancelLabel: ProfileCopy.removePhotoCancel,
+      confirmLabel: ProfileCopy.removePhotoConfirm,
+    );
+    if (remove && mounted) widget.onRemovePhoto();
+  }
+
+  @override
   void dispose() {
+    _scroll.dispose();
     _firstName.dispose();
     _lastName.dispose();
     _phone.dispose();
@@ -77,9 +137,19 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    return PopScope(
+      canPop: !_dirty || _discarding,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: _scaffold(context, state),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, ProfileEditViewState state) {
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: widget.onBack),
+        leading: BackButton(onPressed: () => unawaited(_leave())),
         title: const Text(ProfileCopy.profileTitle),
         backgroundColor: Theme.of(context).colorScheme.surface,
         scrolledUnderElevation: 0,
@@ -87,7 +157,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       body: switch (state.status) {
         ProfileLoadStatus.loading => const _Skeleton(),
         ProfileLoadStatus.failure => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: centeredPadding(context, top: 16, bottom: 16),
           children: [
             NoticeBanner.error(
               title: ProfileCopy.loadErrorTitle,
@@ -114,7 +184,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final dirty = !_form.sameAs(_original);
     final photoBusy = state.avatarBusyNow;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      controller: _scroll,
+      padding: centeredPadding(context, top: 8, bottom: 24),
       children: [
         if (state.note != null) ...[
           NoticeBanner.forNote(state.note!),
@@ -167,7 +238,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               if (profile.hasAvatar) ...[
                 const SizedBox(height: 8),
                 TextButton.icon(
-                  onPressed: photoBusy ? null : widget.onRemovePhoto,
+                  onPressed: photoBusy
+                      ? null
+                      : () => unawaited(_confirmRemove()),
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
                   icon: state.avatarBusy == AvatarBusy.removing
                       ? const SizedBox(
@@ -192,6 +265,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               label: ProfileCopy.firstNameLabel,
               controller: _firstName,
               errorText: state.firstNameError,
+              live: _submitted,
+              liveError: (_) => validateProfile(_form).firstName,
               enabled: enabled,
               autofillHints: const [AutofillHints.givenName],
               textInputAction: TextInputAction.next,
@@ -201,6 +276,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               label: ProfileCopy.lastNameLabel,
               controller: _lastName,
               errorText: state.lastNameError,
+              live: _submitted,
+              liveError: (_) => validateProfile(_form).lastName,
               enabled: enabled,
               autofillHints: const [AutofillHints.familyName],
               textInputAction: TextInputAction.next,
@@ -213,6 +290,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               controller: _phone,
               hint: ProfileCopy.phonePlaceholder,
               errorText: state.phoneError,
+              live: _submitted,
+              liveError: (_) => validateProfile(_form).phone,
               enabled: enabled,
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
@@ -250,6 +329,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   void _save(bool dirty) {
     if (!dirty || widget.state.saving) return;
+    setState(() => _submitted = true);
     widget.onSave(_form);
   }
 }
@@ -349,12 +429,14 @@ class _Badge extends StatelessWidget {
         children: [
           Icon(icon, size: 12, color: foreground),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: foreground,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
             ),
           ),
         ],
@@ -368,16 +450,11 @@ class _Skeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return SkeletonList(
+      padding: centeredPadding(context, top: 16, bottom: 16),
       children: [
-        Container(
+        SkeletonFrame(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            border: Border.all(color: scheme.outline),
-            borderRadius: BorderRadius.circular(8),
-          ),
           child: const Column(
             children: [
               SkeletonBox(width: 112, height: 112),
@@ -391,12 +468,8 @@ class _Skeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Container(
+        SkeletonFrame(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            border: Border.all(color: scheme.outline),
-            borderRadius: BorderRadius.circular(8),
-          ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

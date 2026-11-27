@@ -1,4 +1,6 @@
+import 'package:car_rental_mobile/src/features/auth/application/field_issue.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
+import 'package:car_rental_mobile/src/features/auth/presentation/auth_issue_text.dart';
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_widgets.dart';
 import 'package:car_rental_mobile/src/shared/presentation/app_text_field.dart';
 import 'package:car_rental_mobile/src/shared/presentation/notice_banner.dart';
@@ -58,6 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
   late final TextEditingController _username;
   late final TextEditingController _password;
   bool _obscure = true;
+  bool _submitted = false;
 
   @override
   void initState() {
@@ -73,7 +76,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() => widget.onSubmit(_username.text, _password.text);
+  void _submit() {
+    setState(() => _submitted = true);
+    widget.onSubmit(_username.text, _password.text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +103,9 @@ class _LoginScreenState extends State<LoginScreen> {
           controller: _username,
           hint: AuthCopy.emailPlaceholder,
           errorText: state.usernameError,
+          live: _submitted,
+          liveError: (text) =>
+              issueText(validateRequired(text), IssueField.username),
           required: true,
           enabled: !state.submitting,
           keyboardType: TextInputType.emailAddress,
@@ -109,6 +118,9 @@ class _LoginScreenState extends State<LoginScreen> {
           controller: _password,
           hint: AuthCopy.loginPasswordPlaceholder,
           errorText: state.passwordError,
+          live: _submitted,
+          liveError: (text) =>
+              issueText(validateRequired(text), IssueField.password),
           required: true,
           enabled: !state.submitting,
           obscure: _obscure,

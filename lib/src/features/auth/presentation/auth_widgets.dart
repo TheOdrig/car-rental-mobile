@@ -1,4 +1,5 @@
 import 'package:car_rental_mobile/src/features/auth/presentation/auth_copy.dart';
+import 'package:car_rental_mobile/src/shared/presentation/content_width.dart';
 import 'package:flutter/material.dart';
 
 class AuthLayout extends StatelessWidget {
@@ -20,7 +21,12 @@ class AuthLayout extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: centeredPadding(
+            context,
+            horizontal: 24,
+            top: 16,
+            bottom: 32,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
